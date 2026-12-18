@@ -27,10 +27,11 @@ DROP FUNCTION IF EXISTS public.get_order_by_ref(text);
 DROP FUNCTION IF EXISTS public.get_payment_by_ref(text);
 
 -- 4. ORDERS: STRICT ROW LEVEL SECURITY POLICIES
--- Customer order placement (Allow checkout insert)
+-- Direct client INSERT restricted to admins; customer checkouts go through /api/orders (service_role)
 CREATE POLICY "orders_insert_checkout"
 ON public.orders FOR INSERT
-WITH CHECK (true);
+TO authenticated
+WITH CHECK (public.is_admin());
 
 -- Customer order privacy (Only order owner or admin can view)
 CREATE POLICY "orders_select_owner_or_admin"
@@ -57,7 +58,8 @@ USING (public.is_admin());
 -- 5. ORDER ITEMS: STRICT ROW LEVEL SECURITY POLICIES
 CREATE POLICY "order_items_insert_checkout"
 ON public.order_items FOR INSERT
-WITH CHECK (true);
+TO authenticated
+WITH CHECK (public.is_admin());
 
 CREATE POLICY "order_items_select_owner_or_admin"
 ON public.order_items FOR SELECT
@@ -80,9 +82,11 @@ TO authenticated
 USING (public.is_admin());
 
 -- 6. PAYMENTS: STRICT ROW LEVEL SECURITY POLICIES
+-- Direct client INSERT restricted to admins; customer KHQR payments go through /api/bakong (service_role)
 CREATE POLICY "payments_insert_checkout"
 ON public.payments FOR INSERT
-WITH CHECK (true);
+TO authenticated
+WITH CHECK (public.is_admin());
 
 -- Only administrators or the matching customer can read payment records
 CREATE POLICY "payments_select_owner_or_admin"

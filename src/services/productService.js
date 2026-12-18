@@ -21,7 +21,6 @@ try {
     }
   }
 } catch {
-  a;
   // quiet
 }
 
@@ -579,9 +578,22 @@ export const productService = {
         patch.status = updatedFields.status;
       }
 
-      if (updatedFields.image !== undefined) patch.image = updatedFields.image;
-      if (updatedFields.images !== undefined)
+      if (updatedFields.image !== undefined) {
+        if (typeof updatedFields.image === "string" && updatedFields.image.startsWith("data:image/") && updatedFields.image.length > 4096) {
+          throw new Error("Inline base64 images are disabled to protect database egress. Upload to Storage or use an https:// URL.");
+        }
+        patch.image = updatedFields.image;
+      }
+      if (updatedFields.images !== undefined) {
+        if (Array.isArray(updatedFields.images)) {
+          updatedFields.images.forEach((img) => {
+            if (typeof img === "string" && img.startsWith("data:image/") && img.length > 4096) {
+              throw new Error("Inline base64 images are disabled to protect database egress. Upload to Storage or use an https:// URL.");
+            }
+          });
+        }
         patch.images = updatedFields.images;
+      }
       if (updatedFields.colors !== undefined)
         patch.colors = updatedFields.colors;
       if (updatedFields.sizes !== undefined) patch.sizes = updatedFields.sizes;

@@ -13,6 +13,14 @@ const BAKONG_API_TOKEN = (
 const BAKONG_API_URL = (
   process.env.BAKONG_API_URL || "https://api-bakong.nbc.gov.kh"
 ).replace(/\/$/, "");
+const SUPABASE_URL = (
+  process.env.SUPABASE_URL ||
+  process.env.VITE_SUPABASE_URL ||
+  "https://awcgcpoibputqrtuvrms.supabase.co"
+).replace(/\/$/, "");
+const SUPABASE_SERVICE_ROLE_KEY = (
+  process.env.SUPABASE_SERVICE_ROLE_KEY || ""
+).trim();
 
 // Strict CORS allowlist
 const ALLOWED_ORIGINS = new Set([
@@ -104,18 +112,6 @@ export default async function handler(req, res) {
     });
   }
 
-  // Fail-closed enforcement: Server MUST have BAKONG_API_TOKEN configured
-  if (!BAKONG_API_TOKEN) {
-    console.error(
-      "[CRITICAL] BAKONG_API_TOKEN environment variable is not configured on server.",
-    );
-    return res.status(500).json({
-      responseCode: 1,
-      responseMessage:
-        "Bakong gateway is temporarily unavailable due to missing server configuration.",
-    });
-  }
-
   try {
     const body =
       typeof req.body === "string"
@@ -124,6 +120,66 @@ export default async function handler(req, res) {
 
     const action =
       body.action || req.query?.action || "check_transaction_by_md5";
+
+    // Server-side PENDING payment persistence (allows denying direct anon INSERT on public.payments)
+    if (action === "create_payment") {
+      if (process.env.NODE_ENV === "production" && origin && !isAllowedOrigin(origin)) {
+        return res.status(403).json({ success: false, error: "Forbidden origin." });
+      }
+      const orderNumber = String(body.order_number || "").trim().slice(0, 64);
+      const md5Hash = String(body.md5_hash || "").trim();
+      const qrString = String(body.qr_string || "").trim();
+      const amount = Number(body.amount);
+      const currency = String(body.currency || "USD").toUpperCase() === "KHR" ? "KHR" : "USD";
+
+      if (!orderNumber || !/^[a-fA-F0-9]{32}$/.test(md5Hash) || !qrString || qrString.length > 1024) {
+        return res.status(400).json({ success: false, error: "Invalid payment payload." });
+      }
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
+        return res.status(400).json({ success: false, error: "Invalid payment amount." });
+      }
+      if (!SUPABASE_SERVICE_ROLE_KEY) {
+        return res.status(200).json({ success: false, skipped: true, error: "Server DB key not configured." });
+      }
+
+      const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/payments`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          order_number: orderNumber,
+          gateway: "BAKONG_KHQR",
+          amount,
+          currency,
+          md5_hash: md5Hash,
+          qr_string: qrString,
+          qr_image: String(body.qr_image || "").slice(0, 2048),
+          status: "PENDING",
+          customer_name: String(body.customer_name || "Patron Client").slice(0, 120),
+          customer_email: String(body.customer_email || "").slice(0, 150),
+          customer_phone: String(body.customer_phone || "").slice(0, 40),
+          expires_at: body.expires_at || new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+        }),
+      });
+      return res.status(insertRes.ok ? 200 : 502).json({ success: insertRes.ok });
+    }
+
+    // Fail-closed enforcement: Server MUST have BAKONG_API_TOKEN configured
+    if (!BAKONG_API_TOKEN) {
+      console.error(
+        "[CRITICAL] BAKONG_API_TOKEN environment variable is not configured on server.",
+      );
+      return res.status(500).json({
+        responseCode: 1,
+        responseMessage:
+          "Bakong gateway is temporarily unavailable due to missing server configuration.",
+      });
+    }
+
     const rawMd5 =
       body.md5 ||
       body.md5_hash ||
@@ -171,6 +227,40 @@ export default async function handler(req, res) {
         responseMessage: "Upstream NBC Bakong returned non-JSON response",
         rawStatus: upstreamRes.status,
       });
+    }
+
+    if (
+      action === "check_transaction_by_md5" &&
+      data?.responseCode === 0 &&
+      data?.data &&
+      SUPABASE_SERVICE_ROLE_KEY &&
+      cleanMd5
+    ) {
+      const txnData = data.data;
+      const txnId = String(
+        txnData.hash ||
+          txnData.externalRef ||
+          txnData.externalTransactionId ||
+          txnData.trx_id ||
+          `NBC-${Date.now()}`
+      );
+      const paidAtIso = txnData.acknowledgedDateMs
+        ? new Date(Number(txnData.acknowledgedDateMs)).toISOString()
+        : new Date().toISOString();
+      await fetch(`${SUPABASE_URL}/rest/v1/payments?md5_hash=eq.${encodeURIComponent(cleanMd5)}`, {
+        method: "PATCH",
+        headers: {
+          apikey: SUPABASE_SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          status: "PAID",
+          transaction_id: txnId,
+          paid_at: paidAtIso,
+        }),
+      }).catch(() => {});
     }
 
     return res.status(200).json(data);

@@ -522,27 +522,27 @@ export const khqrService = {
       console.warn("[NBC Deeplink note]", e);
     }
 
-    // Persist payment record into Supabase `payments` table
+    // Persist PENDING payment record server-side via /api/bakong (enforces strict RLS on public.payments)
     try {
-      await ensureAdminSession();
-      await supabase.from("payments").insert([
-        {
+      await fetch("/api/bakong", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_payment",
           order_number: orderNum,
-          gateway: "BAKONG_KHQR",
           amount: payload.amount,
           currency: payload.currency || "USD",
           md5_hash: md5Hash,
           qr_string: qrString,
           qr_image: qrImage,
-          status: "PENDING",
           customer_name: payload.customerName || "Patron Client",
           customer_email: payload.customerEmail || "",
           customer_phone: payload.customerPhone || "",
           expires_at: expiresAt,
-        },
-      ]);
+        }),
+      });
     } catch (e) {
-      console.warn("[Supabase] payment insert note:", e);
+      console.warn("[KHQR] Server payment insert note:", e);
     }
 
     return {
