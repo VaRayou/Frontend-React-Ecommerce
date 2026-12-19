@@ -11,6 +11,9 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Download,
+  Globe,
+  Radio,
 } from "lucide-react";
 import { supabase } from "../../services/supabase";
 
@@ -22,6 +25,22 @@ const SEVERITY_BADGES = {
   INFO: "bg-slate-500/15 text-slate-400 border-slate-500/30",
 };
 
+const EVENT_TYPES = [
+  "ALL",
+  "SENSITIVE_PATH_SCAN",
+  "FAILED_LOGIN",
+  "FAILED_ADMIN_LOGIN",
+  "BRUTE_FORCE_LOGIN",
+  "ADMIN_BRUTE_FORCE_BLOCKED",
+  "UNAUTHORIZED_ADMIN_ACCESS",
+  "API_ABUSE_RATE_LIMIT",
+  "INVALID_WEBHOOK_SIGNATURE",
+  "PAYMENT_AMOUNT_MISMATCH",
+  "PRODUCT_PRICE_CHANGED",
+  "ORDER_PAYMENT_STATUS_CHANGED",
+  "USER_ROLE_CHANGED",
+];
+
 function SecurityMonitor() {
   const [events, setEvents] = useState([]);
   const [summary, setSummary] = useState({
@@ -30,12 +49,15 @@ function SecurityMonitor() {
     blocked: 0,
     failedLogins: 0,
   });
+  const [topIps, setTopIps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [tableReady, setTableReady] = useState(true);
   const [statusMessage, setStatusMessage] = useState("");
   const [severityFilter, setSeverityFilter] = useState("ALL");
+  const [eventTypeFilter, setEventTypeFilter] = useState("ALL");
   const [daysFilter, setDaysFilter] = useState(30);
   const [searchQuery, setSearchQuery] = useState("");
+  const [autoRefresh, setAutoRefresh] = useState(false);
   const [page, setPage] = useState(1);
   const [totalMatched, setTotalMatched] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState(null);
@@ -62,6 +84,9 @@ function SecurityMonitor() {
       if (severityFilter !== "ALL") {
         params.set("severity", severityFilter);
       }
+      if (eventTypeFilter !== "ALL") {
+        params.set("event_type", eventTypeFilter);
+      }
 
       const res = await fetch(`/api/security?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -79,12 +104,13 @@ function SecurityMonitor() {
       setEvents(Array.isArray(data.events) ? data.events : []);
       setTotalMatched(Number(data.totalMatched || 0));
       if (data.summary) setSummary(data.summary);
+      setTopIps(Array.isArray(data.topIps) ? data.topIps : []);
     } catch (err) {
       setStatusMessage(err?.message || "Unable to reach /api/security.");
     } finally {
       setLoading(false);
     }
-  }, [page, daysFilter, severityFilter]);
+  }, [page, daysFilter, severityFilter, eventTypeFilter]);
 
   useEffect(() => {
     let active = true;
@@ -99,6 +125,14 @@ function SecurityMonitor() {
     };
   }, [fetchSecurityEvents]);
 
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const id = setInterval(() => {
+      void fetchSecurityEvents();
+    }, 30000);
+    return () => clearInterval(id);
+  }, [autoRefresh, fetchSecurityEvents]);
+
   const filteredEvents = events.filter((ev) => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
@@ -110,6 +144,34 @@ function SecurityMonitor() {
       String(ev.correlation_id || "").toLowerCase().includes(q)
     );
   });
+
+  const exportFile = (format) => {
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    let content;
+    let mime = "application/json";
+    let ext = "json";
+
+    if (format === "csv") {
+      mime = "text/csv;charset=utf-8;";
+      ext = "csv";
+      const cols = ["created_at", "severity", "event_type", "source_ip", "endpoint", "action_taken", "detection_reason", "correlation_id"];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      content = [
+        cols.join(","),
+        ...filteredEvents.map((ev) => cols.map((c) => esc(ev[c])).join(",")),
+      ].join("\n");
+    } else {
+      content = JSON.stringify(filteredEvents, null, 2);
+    }
+
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `steav-security-events-${stamp}.${ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const totalPages = Math.max(1, Math.ceil(totalMatched / limit));
 
@@ -125,19 +187,54 @@ function SecurityMonitor() {
             Security Events &amp; Threat Radar
           </h1>
           <p className="text-xs opacity-70 mt-1">
-            Server-side audit logs for brute-force logins, sensitive-path probes, API abuse, and unauthorized admin attempts.
+            Server-side audit logs for brute-force logins, sensitive-path probes, API abuse, unauthorized admin attempts, and DB audits.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={fetchSecurityEvents}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D6FF00] text-black font-bold text-xs uppercase tracking-wider hover:bg-[#c5eb00] transition-colors cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          <span>{loading ? "Refreshing..." : "Refresh Logs"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAutoRefresh((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+              autoRefresh
+                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
+                : "border-white/10 bg-white/5 opacity-80 hover:opacity-100"
+            }`}
+          >
+            <Radio className={`w-3.5 h-3.5 ${autoRefresh ? "animate-pulse" : ""}`} />
+            <span>{autoRefresh ? "Live 30s" : "Auto-Refresh"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => exportFile("csv")}
+            disabled={filteredEvents.length === 0}
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => exportFile("json")}
+            disabled={filteredEvents.length === 0}
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={fetchSecurityEvents}
+            disabled={loading}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D6FF00] text-black font-bold text-xs uppercase tracking-wider hover:bg-[#c5eb00] transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>{loading ? "Refreshing..." : "Refresh"}</span>
+          </button>
+        </div>
       </div>
 
       {!tableReady && (
@@ -193,9 +290,33 @@ function SecurityMonitor() {
             <KeyRound className="w-4 h-4 text-orange-400" />
           </div>
           <p className="text-2xl font-black mt-2 text-orange-400">{summary.failedLogins}</p>
-          <p className="text-[11px] opacity-60 mt-1">Auth threshold monitoring</p>
+          <p className="text-[11px] opacity-60 mt-1">Persistent DB threshold check</p>
         </div>
       </div>
+
+      {/* Top Offending Source IPs */}
+      {topIps.length > 0 && (
+        <div className="p-4 rounded-2xl border border-white/10 bg-white/5 flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider opacity-70 mr-2">
+            <Globe className="w-3.5 h-3.5 text-amber-400" />
+            <span>Top Source IPs ({daysFilter}d):</span>
+          </div>
+          {topIps.map((item) => (
+            <button
+              key={item.ip}
+              type="button"
+              onClick={() => setSearchQuery(item.ip)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/30 hover:bg-black/50 border border-white/10 text-[11px] font-mono cursor-pointer"
+              title="Click to filter table by this IP"
+            >
+              <span>{item.ip}</span>
+              <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 font-bold text-[10px]">
+                {item.count}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Filters */}
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between p-4 rounded-2xl border border-white/10 bg-white/5">
@@ -211,6 +332,21 @@ function SecurityMonitor() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <select
+            value={eventTypeFilter}
+            onChange={(e) => {
+              setPage(1);
+              setEventTypeFilter(e.target.value);
+            }}
+            className="px-3 py-2.5 rounded-xl bg-black/20 border border-white/10 text-xs font-semibold"
+          >
+            {EVENT_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t === "ALL" ? "All Event Types" : t}
+              </option>
+            ))}
+          </select>
+
           <select
             value={severityFilter}
             onChange={(e) => {

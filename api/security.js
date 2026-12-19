@@ -98,6 +98,34 @@ function clearLoginFailures(key) {
   failedLoginMap.delete(key);
 }
 
+async function countRecentFailedLoginsDb(sourceIp) {
+  if (!SUPABASE_SERVICE_ROLE_KEY || !sourceIp || sourceIp === "unknown") return 0;
+  const sinceIso = new Date(Date.now() - LOGIN_WINDOW_MS).toISOString();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2000);
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/security_events?event_type=in.(FAILED_LOGIN,FAILED_ADMIN_LOGIN)&source_ip=eq.${encodeURIComponent(
+        sourceIp
+      )}&created_at=gte.${encodeURIComponent(sinceIso)}&select=id&limit=${LOGIN_FAIL_THRESHOLD}`,
+      {
+        headers: {
+          apikey: SUPABASE_SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        },
+        signal: controller.signal,
+      }
+    );
+    if (!res.ok) return 0;
+    const rows = await res.json().catch(() => []);
+    return Array.isArray(rows) ? rows.length : 0;
+  } catch {
+    return 0;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default async function handler(req, res) {
   const origin = req.headers.origin || "";
   if (isAllowedOrigin(origin)) {
@@ -164,7 +192,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Email and password are required." });
     }
 
-    if (isLoginLocked(ipKey) || isLoginLocked(acctKey)) {
+    const dbFailCount = await countRecentFailedLoginsDb(sourceIp);
+    if (isLoginLocked(ipKey) || isLoginLocked(acctKey) || dbFailCount >= LOGIN_FAIL_THRESHOLD) {
       res.setHeader("Retry-After", String(Math.ceil(LOGIN_WINDOW_MS / 1000)));
       await recordSecurityEvent({
         req,
@@ -240,11 +269,129 @@ export default async function handler(req, res) {
         token_type: authData.token_type,
         user: authData.user,
       });
-    } catch (err) {
+    } catch {
       return res.status(502).json({
         error: "Unable to reach authentication service.",
       });
     }
+  }
+
+  // -----------------------------------------------------------------
+  // 2B. DAILY SECURITY DIGEST & 90-DAY RETENTION CRON (GET /api/security?action=daily_digest)
+  // -----------------------------------------------------------------
+  if (req.method === "GET" && action === "daily_digest") {
+    const cronSecret = (process.env.CRON_SECRET || "").trim();
+    const authHeader = String(req.headers.authorization || "");
+    const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const isVercelCron = req.headers["x-vercel-cron"] === "1";
+
+    if (cronSecret && bearer !== cronSecret) {
+      return res.status(401).json({ success: false, error: "Unauthorized cron invocation." });
+    }
+    if (!cronSecret && !isVercelCron) {
+      return res.status(401).json({ success: false, error: "Unauthorized: CRON_SECRET or Vercel Cron header required." });
+    }
+
+    let purgedCount = 0;
+    let summary24h = { total: 0, criticalHigh: 0, blocked: 0, failedLogins: 0 };
+    let topIps = [];
+
+    if (SUPABASE_SERVICE_ROLE_KEY) {
+      const sbHeaders = {
+        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "application/json",
+      };
+      try {
+        const purgeRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/purge_old_security_events`, {
+          method: "POST",
+          headers: sbHeaders,
+          body: JSON.stringify({ days_to_keep: 90 }),
+        });
+        if (purgeRes.ok) {
+          const val = await purgeRes.json().catch(() => 0);
+          purgedCount = Number(val || 0);
+        }
+      } catch {
+        // non-fatal retention error
+      }
+
+      try {
+        const since24h = new Date(Date.now() - 86400000).toISOString();
+        const rowsRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/security_events?created_at=gte.${encodeURIComponent(
+            since24h
+          )}&select=severity,event_type,action_taken,source_ip&limit=1000`,
+          { headers: sbHeaders }
+        );
+        const rows = rowsRes.ok ? await rowsRes.json() : [];
+        const ipCounts = new Map();
+        if (Array.isArray(rows)) {
+          summary24h.total = rows.length;
+          for (const r of rows) {
+            if (r.severity === "CRITICAL" || r.severity === "HIGH") summary24h.criticalHigh += 1;
+            if (/blocked|rejected|429|403|401|404/i.test(String(r.action_taken || ""))) summary24h.blocked += 1;
+            if (/LOGIN|BRUTE_FORCE/i.test(String(r.event_type || ""))) summary24h.failedLogins += 1;
+            if (r.source_ip) ipCounts.set(r.source_ip, (ipCounts.get(r.source_ip) || 0) + 1);
+          }
+        }
+        topIps = Array.from(ipCounts.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(([ip, count]) => ({ ip, count }));
+      } catch {
+        // non-fatal summary error
+      }
+    }
+
+    const tgToken = (process.env.TELEGRAM_BOT_TOKEN || process.env.VITE_TELEGRAM_BOT_TOKEN || "").trim();
+    const tgChatId = String(
+      process.env.TELEGRAM_SECURITY_CHAT_ID ||
+        process.env.TELEGRAM_CHAT_ID ||
+        process.env.VITE_TELEGRAM_CHAT_ID ||
+        ""
+    ).trim();
+
+    let telegramSent = false;
+    if (tgToken && tgChatId) {
+      const topIpLines =
+        topIps.length > 0
+          ? topIps.map((x) => `  • <code>${x.ip}</code> (${x.count} events)`).join("\n")
+          : "  • None";
+      const text =
+        `🛡️ <b>DAILY SECURITY DIGEST (24h)</b>\n` +
+        `━━━━━━━━━━━━━━━━━━\n` +
+        `<b>Total Events:</b> ${summary24h.total}\n` +
+        `<b>Critical / High:</b> ${summary24h.criticalHigh}\n` +
+        `<b>Blocked Requests:</b> ${summary24h.blocked}\n` +
+        `<b>Failed Logins:</b> ${summary24h.failedLogins}\n\n` +
+        `<b>Top Source IPs:</b>\n${topIpLines}\n\n` +
+        `<b>Retention Cleanup (&gt;90d):</b> ${purgedCount} old rows purged\n` +
+        `<i>STEAV Security Monitoring</i>`;
+      try {
+        const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: tgChatId,
+            text,
+            parse_mode: "HTML",
+            disable_web_page_preview: true,
+          }),
+        });
+        telegramSent = tgRes.ok;
+      } catch {
+        // non-fatal telegram digest error
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      purgedCount,
+      summary24h,
+      topIps,
+      telegramSent,
+    });
   }
 
   // -----------------------------------------------------------------
@@ -274,7 +421,9 @@ export default async function handler(req, res) {
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${jwt}` },
       });
       if (userRes.ok) authUser = await userRes.json();
-    } catch {}
+    } catch {
+      authUser = null;
+    }
 
     if (!authUser || !checkIsAdmin(authUser)) {
       await recordSecurityEvent({
@@ -333,7 +482,7 @@ export default async function handler(req, res) {
         fetch(
           `${SUPABASE_URL}/rest/v1/security_events?created_at=gte.${encodeURIComponent(
             sinceIso
-          )}&select=severity,event_type,action_taken&limit=1000`,
+          )}&select=severity,event_type,action_taken,source_ip&limit=1000`,
           {
             headers: {
               apikey: SUPABASE_SERVICE_ROLE_KEY,
@@ -369,6 +518,7 @@ export default async function handler(req, res) {
         failedLogins: 0,
       };
 
+      const ipCounts = new Map();
       if (Array.isArray(allSummaryRows)) {
         for (const r of allSummaryRows) {
           if (r.severity === "CRITICAL" || r.severity === "HIGH") summary.criticalHigh += 1;
@@ -378,8 +528,16 @@ export default async function handler(req, res) {
           if (/LOGIN|BRUTE_FORCE/i.test(String(r.event_type || ""))) {
             summary.failedLogins += 1;
           }
+          if (r.source_ip) {
+            ipCounts.set(r.source_ip, (ipCounts.get(r.source_ip) || 0) + 1);
+          }
         }
       }
+
+      const topIps = Array.from(ipCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([ip, count]) => ({ ip, count }));
 
       return res.status(200).json({
         success: true,
@@ -389,8 +547,9 @@ export default async function handler(req, res) {
         totalMatched,
         events: Array.isArray(events) ? events : [],
         summary,
+        topIps,
       });
-    } catch (err) {
+    } catch {
       return res.status(500).json({ success: false, error: "Internal security dashboard error." });
     }
   }

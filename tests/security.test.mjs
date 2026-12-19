@@ -137,4 +137,31 @@ assert.equal(sanitized.endpoint, "/api/login");
   assert.equal(res.statusCode, 400);
 }
 
+// 8. Unauthenticated daily_digest cron returns 401
+{
+  const req = {
+    method: "GET",
+    url: "/api/security?action=daily_digest",
+    query: { action: "daily_digest" },
+    headers: {},
+  };
+  const res = mockRes();
+  await securityHandler(req, res);
+  assert.equal(res.statusCode, 401);
+}
+
+// 9. Authorized Vercel Cron daily_digest returns 200 with summary
+{
+  const req = {
+    method: "GET",
+    url: "/api/security?action=daily_digest",
+    query: { action: "daily_digest" },
+    headers: { "x-vercel-cron": "1" },
+  };
+  const res = mockRes();
+  await securityHandler(req, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+}
+
 console.log("ALL_SECURITY_TESTS_PASSED");
