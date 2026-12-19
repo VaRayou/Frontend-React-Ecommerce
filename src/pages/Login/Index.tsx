@@ -359,9 +359,17 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
 
   const handleSwitchMode = (target: Mode) => {
     if (target === mode) return;
-    const [from_, to_] = target === "register" ? [loginForm, registerForm] : [registerForm, loginForm];
-    const email = from_.getValues("email");
-    if (email && !to_.getValues("email")) to_.setValue("email", email);
+    if (target === "register") {
+      const email = loginForm.getValues("email");
+      if (email && !registerForm.getValues("email")) {
+        registerForm.setValue("email", email);
+      }
+    } else {
+      const email = registerForm.getValues("email");
+      if (email && !loginForm.getValues("email")) {
+        loginForm.setValue("email", email);
+      }
+    }
     setResetSent(false);
     navigate(target === "register" ? "/register" : "/login", {
       replace: true,
