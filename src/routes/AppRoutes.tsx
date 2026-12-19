@@ -50,11 +50,6 @@ export const AppRoutes: React.FC = () => {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/wishlist" element={<Wishlist />} />
 
-          {/* User Authentication & Account (Unified zero-flash animated transition) */}
-          <Route path="/login" element={<Login initialMode="login" />} />
-          <Route path="/register" element={<Login initialMode="register" />} />
-          <Route path="/admin/login" element={<Navigate to="/login" replace />} />
-
           <Route
             path="/profile"
             element={
@@ -104,6 +99,11 @@ export const AppRoutes: React.FC = () => {
           {/* 404 Catch-All */}
           <Route path="*" element={<NotFound />} />
         </Route>
+
+        {/* 1B. Dedicated Full-Viewport Authentication Pages (Clean, distraction-free split-screen) */}
+        <Route path="/login" element={<Login initialMode="login" />} />
+        <Route path="/register" element={<Login initialMode="register" />} />
+        <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 
         {/* 2. Admin Management Portal (Completely Invisible: Protected in AdminLayout) */}
         <Route path="/admin" element={<AdminLayout />}>
