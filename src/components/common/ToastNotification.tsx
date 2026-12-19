@@ -12,11 +12,12 @@ export const ToastNotification: React.FC = () => {
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            layout
+            initial={{ opacity: 0, y: 24, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            className="pointer-events-auto bg-[#111111] text-white p-3.5 rounded-xl shadow-2xl border border-white/10 flex items-center gap-3 backdrop-blur-md"
+            exit={{ opacity: 0, y: 12, scale: 0.94 }}
+            transition={{ type: "spring", stiffness: 420, damping: 30, mass: 0.8 }}
+            className="pointer-events-auto bg-[#111111]/95 text-white p-3.5 rounded-2xl shadow-[0_18px_50px_-12px_rgba(0,0,0,0.45)] border border-white/10 flex items-center gap-3 backdrop-blur-xl"
           >
             {toast.image ? (
               <img

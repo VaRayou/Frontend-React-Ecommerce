@@ -76,8 +76,8 @@ export const CartDrawer: React.FC = () => {
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 28, stiffness: 280 }}
-            className="fixed top-0 right-0 z-50 w-full max-w-[100vw] sm:max-w-md h-[100dvh] max-h-[100dvh] bg-white text-[#111111] shadow-2xl flex flex-col overscroll-contain"
+            transition={{ type: "spring", damping: 34, stiffness: 340, mass: 0.85 }}
+            className="fixed top-0 right-0 z-50 w-full max-w-[100vw] sm:max-w-md h-[100dvh] max-h-[100dvh] bg-white text-[#111111] shadow-2xl flex flex-col overscroll-contain will-change-transform"
           >
             {/* Header */}
             <div className="p-4 sm:p-5 border-b border-gray-100 flex items-center justify-between shrink-0">
@@ -115,9 +115,11 @@ export const CartDrawer: React.FC = () => {
                 <span className="font-bold text-black">{progress}%</span>
               </div>
               <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
-                <div
-                  className="bg-[#111111] h-full rounded-full transition-all duration-500"
-                  style={{ width: `${progress}%` }}
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progress}%` }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="bg-[#111111] h-full rounded-full"
                 />
               </div>
             </div>

@@ -3,7 +3,14 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { motion, AnimatePresence, type Variants } from "framer-motion";
+import {
+  motion,
+  AnimatePresence,
+  useMotionValue,
+  useSpring,
+  useMotionTemplate,
+  type Variants,
+} from "framer-motion";
 import {
   ArrowRight,
   Lock,
@@ -17,13 +24,15 @@ import {
   ArrowLeft,
   ShoppingBag,
   Star,
-  Sparkles,
   Zap,
   Check,
   Crown,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useUIStore } from "../../store/useUIStore";
+import { LUXURY_EASE, SPRING_SNAPPY } from "../../utils/motionConfig";
 
 // 1. Zod Validation Schemas
 const loginSchema = z.object({
@@ -59,32 +68,38 @@ interface AuthProps {
   initialMode?: "login" | "register";
 }
 
-// Framer Motion Animation Variants for Staggered Fluidity
-const containerVariants: Variants = {
-  hidden: { opacity: 0 },
-  show: {
+// Directional slide + subtle blur variants for buttery mode switching
+const panelVariants: Variants = {
+  enter: (direction: number) => ({
+    opacity: 0,
+    x: direction > 0 ? 22 : -22,
+    filter: "blur(4px)",
+  }),
+  center: {
     opacity: 1,
+    x: 0,
+    filter: "blur(0px)",
     transition: {
-      staggerChildren: 0.05,
-      delayChildren: 0.02,
+      duration: 0.34,
+      ease: LUXURY_EASE,
+      staggerChildren: 0.045,
+      delayChildren: 0.03,
     },
   },
-  exit: {
+  exit: (direction: number) => ({
     opacity: 0,
-    y: -8,
-    transition: { duration: 0.15, ease: "easeOut" },
-  },
+    x: direction > 0 ? -18 : 18,
+    filter: "blur(3px)",
+    transition: { duration: 0.18, ease: "easeOut" },
+  }),
 };
 
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 14 },
-  show: {
+const fieldVariants: Variants = {
+  enter: { opacity: 0, y: 12 },
+  center: {
     opacity: 1,
     y: 0,
-    transition: {
-      duration: 0.32,
-      ease: [0.16, 1, 0.3, 1] as [number, number, number, number],
-    },
+    transition: { duration: 0.32, ease: LUXURY_EASE },
   },
 };
 
@@ -94,26 +109,39 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
   const { login, register: registerUser } = useAuthStore();
   const { showToast } = useUIStore();
 
-  // Determine current mode from props or current URL
   const currentPath = location.pathname.toLowerCase();
   const defaultMode =
     initialMode || (currentPath.includes("register") ? "register" : "login");
 
   const [mode, setMode] = useState<"login" | "register">(defaultMode);
+  const [direction, setDirection] = useState<number>(1);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [resetSent, setResetSent] = useState(false);
 
-  // Sync mode if URL changes externally (e.g. browser back/forward buttons or links)
+  // Interactive cursor spotlight on the obsidian editorial panel
+  const mouseX = useMotionValue(180);
+  const mouseY = useMotionValue(220);
+  const smoothX = useSpring(mouseX, { stiffness: 180, damping: 28 });
+  const smoothY = useSpring(mouseY, { stiffness: 180, damping: 28 });
+  const spotlightBg = useMotionTemplate`radial-gradient(380px circle at ${smoothX}px ${smoothY}px, rgba(214, 255, 0, 0.14), transparent 75%)`;
+
+  const handleShowcaseMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set(e.clientX - rect.left);
+    mouseY.set(e.clientY - rect.top);
+  };
+
+  // Sync mode if URL changes externally
   useEffect(() => {
     const isReg = location.pathname.toLowerCase().includes("register");
     const targetMode = isReg ? "register" : "login";
     if (targetMode !== mode) {
+      setDirection(targetMode === "register" ? 1 : -1);
       setMode(targetMode);
     }
-  }, [location.pathname]);
+  }, [location.pathname, mode]);
 
-  // Popstate listener for native browser history navigation
   useEffect(() => {
     const onPopState = () => {
       const isReg = window.location.pathname.toLowerCase().includes("register");
@@ -123,7 +151,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  // If an authenticated admin visits login, route directly to dashboard (Option A)
+  // Redirect authenticated admin straight to dashboard
   useEffect(() => {
     const currentUser = useAuthStore.getState().user;
     const isAuth = useAuthStore.getState().isAuthenticated;
@@ -138,14 +166,9 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
       : location.state?.from?.pathname || "/";
   const isRedirectedForPurchase = Boolean(location.state?.from);
 
-  // Forms setup
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-      rememberMe: false,
-    },
+    defaultValues: { email: "", password: "", rememberMe: false },
   });
 
   const registerForm = useForm<RegisterFormData>({
@@ -164,41 +187,46 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
   const watchedRegisterPassword = registerForm.watch("password") || "";
   const watchedRegisterConfirm = registerForm.watch("confirmPassword") || "";
 
-  // Password Security Strength Calculation
-  const passwordStrength = useMemo(() => {
-    if (!watchedRegisterPassword)
-      return { score: 0, label: "Enter 6+ characters", color: "bg-gray-200" };
+  // Live password checks aligned 1:1 with registerSchema
+  const passwordChecks = useMemo(() => {
+    const hasLength = watchedRegisterPassword.length >= 10;
+    const hasLetter = /[a-zA-Z]/.test(watchedRegisterPassword);
+    const hasNumber = /[0-9]/.test(watchedRegisterPassword);
+    const hasSymbol = /[^A-Za-z0-9]/.test(watchedRegisterPassword);
+    const matches =
+      watchedRegisterConfirm.length > 0 &&
+      watchedRegisterPassword === watchedRegisterConfirm;
+
     let score = 0;
     if (watchedRegisterPassword.length >= 6) score++;
-    if (watchedRegisterPassword.length >= 8) score++;
-    if (/[A-Z]/.test(watchedRegisterPassword) || /[0-9]/.test(watchedRegisterPassword))
-      score++;
-    if (
-      /[^A-Za-z0-9]/.test(watchedRegisterPassword) ||
-      watchedRegisterPassword.length >= 10
-    )
-      score++;
+    if (hasLength) score++;
+    if (hasLetter && hasNumber) score++;
+    if (hasSymbol || watchedRegisterPassword.length >= 14) score++;
 
-    const labels = ["Too Short", "Fair", "Good", "Strong", "Vault-Grade"];
+    const labels = ["Enter 10+ chars", "Weak", "Fair", "Strong", "Vault-Grade"];
     const colors = [
+      "bg-gray-200",
       "bg-rose-500",
       "bg-amber-500",
-      "bg-yellow-400",
       "bg-emerald-500",
       "bg-[#D6FF00]",
     ];
+
     return {
+      hasLength,
+      hasLetter,
+      hasNumber,
+      matches,
       score,
-      label: labels[score] || "Good",
+      label: labels[score] || "Strong",
       color: colors[score] || "bg-emerald-500",
     };
-  }, [watchedRegisterPassword]);
+  }, [watchedRegisterPassword, watchedRegisterConfirm]);
 
-  // Smooth Mode Switcher with Zero-Flash URL synchronization
   const handleSwitchMode = (target: "login" | "register") => {
     if (target === mode) return;
+    setDirection(target === "register" ? 1 : -1);
 
-    // Cross-populate email between forms for patron convenience
     if (target === "register") {
       const loginEmail = loginForm.getValues("email");
       if (loginEmail && !registerForm.getValues("email")) {
@@ -213,7 +241,6 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
 
     setMode(target);
 
-    // Update browser URL without triggering unmount
     try {
       window.history.replaceState(
         window.history.state,
@@ -225,7 +252,6 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
     }
   };
 
-  // Submit Handlers
   const onLoginSubmit = async (data: LoginFormData) => {
     const res = await login(data.email, data.password);
     if (!res.success) {
@@ -275,58 +301,62 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
     setTimeout(() => setResetSent(false), 6000);
   };
 
+  const inputBaseClass =
+    "w-full pl-10 pr-4 py-3 rounded-2xl bg-[#F8F8F7] hover:bg-[#F2F2F0] focus:bg-white border border-gray-200/90 focus:border-[#111111] focus:ring-4 focus:ring-black/[0.06] outline-none font-semibold text-xs text-black transition-all duration-200 placeholder:text-gray-400";
+
   return (
-    <div className="min-h-[88vh] flex items-center justify-center py-8 sm:py-14 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-[#F6F6F4]">
-      {/* Dynamic Animated Ambient Orbs */}
+    <div className="min-h-[88vh] flex items-center justify-center py-8 sm:py-14 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-[#F4F4F1] bg-editorial-grid">
+      {/* Ambient Atmospheric Glow Orbs */}
       <motion.div
         animate={{
-          scale: [1, 1.15, 1],
-          opacity: [0.18, 0.28, 0.18],
-          x: [0, 20, 0],
-          y: [0, -20, 0],
+          scale: [1, 1.14, 1],
+          opacity: [0.22, 0.34, 0.22],
+          x: [0, 24, 0],
+          y: [0, -18, 0],
         }}
-        transition={{
-          duration: 9,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className="pointer-events-none absolute -top-24 -left-24 w-[32rem] h-[32rem] rounded-full bg-[#D6FF00]/20 blur-[110px]"
+        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none absolute -top-28 -left-24 w-[34rem] h-[34rem] rounded-full bg-[#D6FF00]/25 blur-[120px]"
       />
       <motion.div
         animate={{
-          scale: [1, 1.2, 1],
-          opacity: [0.12, 0.2, 0.12],
-          x: [0, -25, 0],
-          y: [0, 25, 0],
+          scale: [1, 1.18, 1],
+          opacity: [0.1, 0.18, 0.1],
+          x: [0, -24, 0],
+          y: [0, 22, 0],
         }}
-        transition={{
-          duration: 11,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className="pointer-events-none absolute -bottom-24 -right-24 w-[34rem] h-[34rem] rounded-full bg-black/10 blur-[130px]"
+        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none absolute -bottom-28 -right-24 w-[36rem] h-[36rem] rounded-full bg-[#111111]/15 blur-[130px]"
       />
 
-      {/* Main Unified Card Container */}
+      {/* Main Unified Editorial Auth Card */}
       <motion.div
-        initial={{ opacity: 0, y: 22, scale: 0.99 }}
+        initial={{ opacity: 0, y: 24, scale: 0.985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 rounded-[32px] overflow-hidden bg-white border border-gray-200/90 shadow-[0_25px_80px_-20px_rgba(0,0,0,0.1)] relative z-10"
+        transition={{ duration: 0.48, ease: LUXURY_EASE }}
+        className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 rounded-[32px] overflow-hidden bg-white border border-black/[0.08] shadow-[0_32px_90px_-24px_rgba(0,0,0,0.16)] relative z-10"
       >
         {/* ========================================================= */}
-        {/* Left Column (5 Cols): Editorial Creative Fashion Showcase  */}
+        {/* Left Column (5 Cols): Interactive Obsidian Runway Panel   */}
         {/* ========================================================= */}
-        <div className="relative hidden lg:flex lg:col-span-5 bg-[#0A0A0A] text-white p-10 flex-col justify-between overflow-hidden group">
-          {/* Editorial Visual Backdrop with Subtle Ambient Zoom */}
+        <div
+          onMouseMove={handleShowcaseMouseMove}
+          className="relative hidden lg:flex lg:col-span-5 bg-[#09090B] text-white p-10 flex-col justify-between overflow-hidden select-none"
+        >
+          {/* Runway Editorial Backdrop */}
           <motion.img
             src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1400&q=85"
             alt="STEAV Paris Autumn Runway"
-            animate={{ scale: [1, 1.04, 1] }}
-            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-            className="absolute inset-0 w-full h-full object-cover opacity-50"
+            animate={{ scale: [1, 1.05, 1] }}
+            transition={{ duration: 24, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute inset-0 w-full h-full object-cover opacity-40"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/70 to-[#0A0A0A]/35" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/75 to-[#09090B]/40" />
+
+          {/* Cursor-Tracking Radial Spotlight */}
+          <motion.div
+            style={{ background: spotlightBg }}
+            className="pointer-events-none absolute inset-0 z-[1]"
+          />
 
           {/* Top Brand Bar */}
           <div className="relative z-10 flex items-center justify-between">
@@ -334,7 +364,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
               <img
                 src="/navbar-logo.png?v=d6ff00"
                 alt="STEAV"
-                className="w-8 h-8 object-contain shrink-0 group-hover/logo:scale-110 transition-transform drop-shadow-[0_0_8px_rgba(214,255,0,0.4)]"
+                className="w-8 h-8 object-contain shrink-0 group-hover/logo:scale-110 transition-transform duration-300 drop-shadow-[0_0_10px_rgba(214,255,0,0.45)]"
               />
               <span className="font-black tracking-[-0.05em] text-2xl text-white">
                 STEAV
@@ -344,66 +374,103 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
               </span>
             </Link>
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[10px] font-black uppercase tracking-wider text-[#D6FF00]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] backdrop-blur-md border border-white/15 text-[10px] font-black uppercase tracking-wider text-[#D6FF00]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#D6FF00] animate-pulse" />
               <span>AW26 SALON</span>
             </span>
           </div>
 
-          {/* Center Editorial Statement */}
+          {/* Center Dynamic Editorial Statement */}
           <div className="relative z-10 my-auto py-8 space-y-6">
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15, duration: 0.5 }}
-              className="space-y-3"
-            >
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D6FF00] text-black text-[10px] font-black uppercase tracking-widest shadow-xs">
-                <Crown className="w-3 h-3" />
-                <span>Private Patron Membership</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight leading-[1.04] text-white">
-                Haute Couture.
-                <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-neutral-200 to-[#D6FF00]">
-                  Modern Luxury.
-                </span>
-              </h2>
-              <p className="text-xs text-neutral-300 font-light leading-relaxed max-w-sm">
-                Access bespoke seasonal lookbooks, 1-tap NBC Bakong KHQR settlement, and white-glove international dispatch.
-              </p>
-            </motion.div>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`hero-${mode}`}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.3, ease: LUXURY_EASE }}
+                className="space-y-3.5"
+              >
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D6FF00] text-black text-[10px] font-black uppercase tracking-widest shadow-[0_0_20px_rgba(214,255,0,0.25)]">
+                  {mode === "login" ? (
+                    <>
+                      <Crown className="w-3 h-3" />
+                      <span>Private Patron Access</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3 h-3" />
+                      <span>New Member Privileges</span>
+                    </>
+                  )}
+                </div>
 
-            {/* Micro Privilege Pills */}
-            <div className="space-y-2.5 pt-2">
-              <div className="p-3 rounded-2xl bg-white/6 backdrop-blur-md border border-white/10 flex items-center gap-3 hover:bg-white/10 transition-colors">
-                <div className="w-8 h-8 rounded-xl bg-[#D6FF00] text-black flex items-center justify-center shrink-0 font-black shadow-xs">
-                  <Zap className="w-4 h-4" />
+                <h2 className="text-3xl xl:text-4xl font-black uppercase tracking-tight leading-[1.03] text-white">
+                  {mode === "login" ? (
+                    <>
+                      Haute Couture.
+                      <br />
+                      <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-neutral-200 to-[#D6FF00]">
+                        Modern Luxury.
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Join The House.
+                      <br />
+                      <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-neutral-200 to-[#D6FF00]">
+                        Own The Runway.
+                      </span>
+                    </>
+                  )}
+                </h2>
+
+                <p className="text-xs text-neutral-300/90 font-normal leading-relaxed max-w-sm">
+                  {mode === "login"
+                    ? "Sign in to manage your bespoke orders, live 5-stage courier tracking, and official digital invoices."
+                    : "Unlock instant 1-tap NBC Bakong KHQR settlement, private capsule drops, and white-glove dispatch."}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Glassmorphism Privilege Cards */}
+            <div className="space-y-2.5 pt-1">
+              <motion.div
+                whileHover={{ x: 4 }}
+                transition={SPRING_SNAPPY}
+                className="p-3.5 rounded-2xl bg-white/[0.06] backdrop-blur-md border border-white/10 hover:border-[#D6FF00]/40 flex items-center gap-3.5 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-xl bg-[#D6FF00] text-black flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(214,255,0,0.25)]">
+                  <Zap className="w-4 h-4 stroke-[2.5]" />
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-white">Instant NBC Bakong KHQR</h4>
-                  <p className="text-[11px] text-neutral-300">
+                  <p className="text-[11px] text-neutral-400">
                     Dual USD &amp; KHR checkout with automated digital voucher
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="p-3 rounded-2xl bg-white/6 backdrop-blur-md border border-white/10 flex items-center gap-3 hover:bg-white/10 transition-colors">
-                <div className="w-8 h-8 rounded-xl bg-white/15 text-[#D6FF00] flex items-center justify-center shrink-0">
+              <motion.div
+                whileHover={{ x: 4 }}
+                transition={SPRING_SNAPPY}
+                className="p-3.5 rounded-2xl bg-white/[0.06] backdrop-blur-md border border-white/10 hover:border-white/25 flex items-center gap-3.5 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-xl bg-white/10 text-[#D6FF00] border border-white/10 flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-white">Official Tax Invoices &amp; Tracking</h4>
-                  <p className="text-[11px] text-neutral-300">
-                    5-stage courier dispatch milestones with downloadable thermal receipts
+                  <h4 className="text-xs font-bold text-white">Vault-Grade Account Security</h4>
+                  <p className="text-[11px] text-neutral-400">
+                    Protected sessions, live order tracking &amp; verified receipts
                   </p>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
 
           {/* Bottom Social Proof & Location Stamp */}
-          <div className="relative z-10 pt-6 border-t border-white/10 flex items-center justify-between text-xs text-neutral-400">
+          <div className="relative z-10 pt-5 border-t border-white/10 flex items-center justify-between text-xs text-neutral-400">
             <div className="flex items-center gap-2">
               <div className="flex text-[#D6FF00]">
                 {[...Array(5)].map((_, i) => (
@@ -422,13 +489,13 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
         </div>
 
         {/* ========================================================= */}
-        {/* Right Column (7 Cols): Sleek, Cool, High-Contrast Forms   */}
+        {/* Right Column (7 Cols): High-Contrast Editorial Auth Form  */}
         {/* ========================================================= */}
         <div className="lg:col-span-7 p-6 sm:p-10 md:p-12 flex flex-col justify-between bg-white relative">
           <div className="space-y-6">
-            {/* Top Navigation Row: Segmented Switcher & Return Link */}
+            {/* Top Navigation Row: Magnetic Switcher & Return Link */}
             <div className="flex items-center justify-between gap-3 flex-wrap border-b border-gray-100 pb-5">
-              {/* Mobile Brand Link (Visible only on smaller screens) */}
+              {/* Mobile Brand Header */}
               <div className="lg:hidden flex items-center gap-2">
                 <img
                   src="/navbar-logo.png?v=d6ff00"
@@ -436,22 +503,25 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                   className="w-6 h-6 object-contain"
                 />
                 <span className="font-black text-lg tracking-tight text-black">STEAV</span>
+                <span className="text-[9px] font-black tracking-[0.22em] uppercase px-2 py-0.5 rounded-full bg-black text-[#D6FF00]">
+                  AW26
+                </span>
               </div>
 
               {/* Magnetic Sliding Segmented Switcher */}
-              <div className="p-1 rounded-2xl bg-gray-100/90 border border-gray-200/80 inline-flex items-center relative w-full sm:w-64">
+              <div className="p-1 rounded-2xl bg-[#F3F3F1] border border-gray-200/80 inline-flex items-center relative w-full sm:w-64">
                 <button
                   type="button"
                   onClick={() => handleSwitchMode("login")}
-                  className={`relative flex-1 py-2 text-center text-xs font-black uppercase tracking-wider z-10 transition-colors cursor-pointer ${
-                    mode === "login" ? "text-black" : "text-gray-400 hover:text-black"
+                  className={`relative flex-1 py-2 text-center text-xs font-black uppercase tracking-wider z-10 transition-colors duration-200 cursor-pointer ${
+                    mode === "login" ? "text-[#D6FF00]" : "text-gray-500 hover:text-black"
                   }`}
                 >
                   {mode === "login" && (
                     <motion.div
-                      layoutId="auth-active-tab-glow"
-                      className="absolute inset-0 bg-white rounded-xl shadow-xs border border-gray-200/70 -z-10"
-                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                      layoutId="auth-active-tab-pill"
+                      className="absolute inset-0 bg-[#111111] rounded-xl shadow-sm -z-10"
+                      transition={SPRING_SNAPPY}
                     />
                   )}
                   <span>Sign In</span>
@@ -460,15 +530,15 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                 <button
                   type="button"
                   onClick={() => handleSwitchMode("register")}
-                  className={`relative flex-1 py-2 text-center text-xs font-black uppercase tracking-wider z-10 transition-colors cursor-pointer ${
-                    mode === "register" ? "text-black" : "text-gray-400 hover:text-black"
+                  className={`relative flex-1 py-2 text-center text-xs font-black uppercase tracking-wider z-10 transition-colors duration-200 cursor-pointer ${
+                    mode === "register" ? "text-[#D6FF00]" : "text-gray-500 hover:text-black"
                   }`}
                 >
                   {mode === "register" && (
                     <motion.div
-                      layoutId="auth-active-tab-glow"
-                      className="absolute inset-0 bg-white rounded-xl shadow-xs border border-gray-200/70 -z-10"
-                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                      layoutId="auth-active-tab-pill"
+                      className="absolute inset-0 bg-[#111111] rounded-xl shadow-sm -z-10"
+                      transition={SPRING_SNAPPY}
                     />
                   )}
                   <span>Register</span>
@@ -478,9 +548,9 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
               {/* Boutique Return Link */}
               <Link
                 to="/"
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-black transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-black transition-colors group"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
                 <span>Return to Shop</span>
               </Link>
             </div>
@@ -488,9 +558,10 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
             {/* Context-Aware Reserved Shopping Bag Notice */}
             {isRedirectedForPurchase && (
               <motion.div
-                initial={{ opacity: 0, y: -6 }}
+                initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-3.5 rounded-2xl bg-[#111111] text-white flex items-center gap-3 shadow-xs border border-neutral-800"
+                transition={{ duration: 0.3, ease: LUXURY_EASE }}
+                className="p-3.5 rounded-2xl bg-[#111111] text-white flex items-center gap-3 shadow-sm border border-neutral-800"
               >
                 <div className="w-8 h-8 rounded-xl bg-[#D6FF00] text-black flex items-center justify-center shrink-0">
                   <ShoppingBag className="w-4 h-4" />
@@ -508,22 +579,19 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
               </motion.div>
             )}
 
-            {/* Dynamic Form with Staggered Cascading Animation */}
-            <AnimatePresence mode="wait" initial={false}>
+            {/* Dynamic Form with Directional Slide + Blur Transition */}
+            <AnimatePresence mode="wait" custom={direction} initial={false}>
               {mode === "login" ? (
-                /* ======================================================== */
-                /* LOGIN FORM VIEW                                          */
-                /* ======================================================== */
                 <motion.div
                   key="view-login"
-                  variants={containerVariants}
-                  initial="hidden"
-                  animate="show"
+                  custom={direction}
+                  variants={panelVariants}
+                  initial="enter"
+                  animate="center"
                   exit="exit"
                   className="space-y-5"
                 >
-                  {/* Header Title */}
-                  <motion.div variants={itemVariants} className="space-y-1">
+                  <motion.div variants={fieldVariants} className="space-y-1">
                     <span className="text-[10px] font-mono font-bold tracking-[0.24em] uppercase text-gray-400">
                       STEAV CLIENT PORTAL
                     </span>
@@ -540,7 +608,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                     className="space-y-4 pt-1"
                   >
                     {/* Email Input */}
-                    <motion.div variants={itemVariants}>
+                    <motion.div variants={fieldVariants}>
                       <label className="block text-[11px] font-black uppercase tracking-wider text-black mb-1.5">
                         Email Address
                       </label>
@@ -551,19 +619,23 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                           autoComplete="email"
                           {...loginForm.register("email")}
                           placeholder="patron@steav.com"
-                          className="w-full pl-10 pr-4 py-3 rounded-2xl bg-gray-50/80 hover:bg-gray-100/70 focus:bg-white border border-gray-200/90 focus:border-black focus:ring-4 focus:ring-black/5 outline-none font-semibold text-xs text-black transition-all placeholder:text-gray-400"
+                          className={inputBaseClass}
                         />
                       </div>
                       {loginForm.formState.errors.email && (
-                        <p className="text-[11px] text-rose-600 mt-1 font-semibold flex items-center gap-1">
+                        <motion.p
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="text-[11px] text-rose-600 mt-1 font-semibold flex items-center gap-1"
+                        >
                           <span>•</span>
                           <span>{loginForm.formState.errors.email.message}</span>
-                        </p>
+                        </motion.p>
                       )}
                     </motion.div>
 
                     {/* Password Input */}
-                    <motion.div variants={itemVariants}>
+                    <motion.div variants={fieldVariants}>
                       <div className="flex justify-between items-center mb-1.5">
                         <label className="text-[11px] font-black uppercase tracking-wider text-black">
                           Security Password
@@ -583,44 +655,47 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                           autoComplete="current-password"
                           {...loginForm.register("password")}
                           placeholder="••••••••••••"
-                          className="w-full pl-10 pr-11 py-3 rounded-2xl bg-gray-50/80 hover:bg-gray-100/70 focus:bg-white border border-gray-200/90 focus:border-black focus:ring-4 focus:ring-black/5 outline-none font-semibold text-xs text-black transition-all placeholder:text-gray-400"
+                          className={`${inputBaseClass} pr-11`}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-black transition-colors cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-black transition-colors cursor-pointer"
                           aria-label={showPassword ? "Hide password" : "Show password"}
                         >
-                          {showPassword ? (
-                            <EyeOff className="w-4 h-4" />
-                          ) : (
-                            <Eye className="w-4 h-4" />
-                          )}
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
                       </div>
                       {loginForm.formState.errors.password && (
-                        <p className="text-[11px] text-rose-600 mt-1 font-semibold flex items-center gap-1">
+                        <motion.p
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="text-[11px] text-rose-600 mt-1 font-semibold flex items-center gap-1"
+                        >
                           <span>•</span>
                           <span>{loginForm.formState.errors.password.message}</span>
-                        </p>
+                        </motion.p>
                       )}
                     </motion.div>
 
                     {/* Reset Password Sent Notice */}
-                    {resetSent && (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.96 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2"
-                      >
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>Recovery link sent to your email. Check your inbox.</span>
-                      </motion.div>
-                    )}
+                    <AnimatePresence>
+                      {resetSent && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0, y: -4 }}
+                          animate={{ opacity: 1, height: "auto", y: 0 }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2 overflow-hidden"
+                        >
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <span>Recovery link sent to your email. Check your inbox.</span>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
                     {/* Remember Device */}
                     <motion.div
-                      variants={itemVariants}
+                      variants={fieldVariants}
                       className="flex items-center justify-between pt-0.5"
                     >
                       <label
@@ -637,37 +712,42 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                       </label>
                     </motion.div>
 
-                    {/* Submit CTA */}
-                    <motion.div variants={itemVariants} className="pt-1">
-                      <button
+                    {/* Shimmer Submit CTA */}
+                    <motion.div variants={fieldVariants} className="pt-1">
+                      <motion.button
+                        whileHover={{ scale: 1.01 }}
+                        whileTap={{ scale: 0.985 }}
+                        transition={SPRING_SNAPPY}
                         type="submit"
                         disabled={loginForm.formState.isSubmitting}
-                        className="w-full py-3.5 px-6 rounded-2xl bg-[#111111] hover:bg-black text-[#D6FF00] font-black text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-xl hover:scale-[1.008] active:scale-[0.99] flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-60"
+                        className="btn-shimmer w-full py-3.5 px-6 rounded-2xl bg-[#111111] hover:bg-black text-[#D6FF00] font-black text-xs uppercase tracking-widest shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45)] hover:shadow-[0_18px_36px_-10px_rgba(0,0,0,0.55)] flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-60"
                       >
-                        <span>
-                          {loginForm.formState.isSubmitting
-                            ? "Authenticating..."
-                            : "Sign In to STEAV"}
-                        </span>
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                      </button>
+                        {loginForm.formState.isSubmitting ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Authenticating...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Sign In to STEAV</span>
+                            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                          </>
+                        )}
+                      </motion.button>
                     </motion.div>
                   </form>
                 </motion.div>
               ) : (
-                /* ======================================================== */
-                /* REGISTER FORM VIEW                                       */
-                /* ======================================================== */
                 <motion.div
                   key="view-register"
-                  variants={containerVariants}
-                  initial="hidden"
-                  animate="show"
+                  custom={direction}
+                  variants={panelVariants}
+                  initial="enter"
+                  animate="center"
                   exit="exit"
                   className="space-y-4"
                 >
-                  {/* Header Title */}
-                  <motion.div variants={itemVariants} className="space-y-1">
+                  <motion.div variants={fieldVariants} className="space-y-1">
                     <span className="text-[10px] font-mono font-bold tracking-[0.24em] uppercase text-gray-400">
                       NEW PATRON REGISTRY
                     </span>
@@ -685,7 +765,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                   >
                     {/* Full Name & Phone */}
                     <motion.div
-                      variants={itemVariants}
+                      variants={fieldVariants}
                       className="grid grid-cols-1 sm:grid-cols-2 gap-3"
                     >
                       <div>
@@ -699,7 +779,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                             autoComplete="name"
                             {...registerForm.register("fullName")}
                             placeholder="e.g. Rayou Va"
-                            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-gray-50/80 hover:bg-gray-100/70 focus:bg-white border border-gray-200/90 focus:border-black focus:ring-4 focus:ring-black/5 outline-none font-semibold text-xs text-black transition-all placeholder:text-gray-400"
+                            className={`${inputBaseClass} py-2.5`}
                           />
                         </div>
                         {registerForm.formState.errors.fullName && (
@@ -722,14 +802,14 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                             autoComplete="tel"
                             {...registerForm.register("phone")}
                             placeholder="e.g. 096 835 0317"
-                            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-gray-50/80 hover:bg-gray-100/70 focus:bg-white border border-gray-200/90 focus:border-black focus:ring-4 focus:ring-black/5 outline-none font-semibold text-xs text-black transition-all placeholder:text-gray-400"
+                            className={`${inputBaseClass} py-2.5`}
                           />
                         </div>
                       </div>
                     </motion.div>
 
                     {/* Email Input */}
-                    <motion.div variants={itemVariants}>
+                    <motion.div variants={fieldVariants}>
                       <label className="block text-[11px] font-black uppercase tracking-wider text-black mb-1.5">
                         Email Address *
                       </label>
@@ -740,7 +820,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                           autoComplete="email"
                           {...registerForm.register("email")}
                           placeholder="name@steav.com"
-                          className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-gray-50/80 hover:bg-gray-100/70 focus:bg-white border border-gray-200/90 focus:border-black focus:ring-4 focus:ring-black/5 outline-none font-semibold text-xs text-black transition-all placeholder:text-gray-400"
+                          className={`${inputBaseClass} py-2.5`}
                         />
                       </div>
                       {registerForm.formState.errors.email && (
@@ -753,7 +833,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
 
                     {/* Password & Confirm */}
                     <motion.div
-                      variants={itemVariants}
+                      variants={fieldVariants}
                       className="grid grid-cols-1 sm:grid-cols-2 gap-3"
                     >
                       <div>
@@ -766,20 +846,16 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                             type={showPassword ? "text" : "password"}
                             autoComplete="new-password"
                             {...registerForm.register("password")}
-                            placeholder="Min. 6 chars"
-                            className="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-gray-50/80 hover:bg-gray-100/70 focus:bg-white border border-gray-200/90 focus:border-black focus:ring-4 focus:ring-black/5 outline-none font-semibold text-xs text-black transition-all placeholder:text-gray-400"
+                            placeholder="Min. 10 chars (letter + number)"
+                            className={`${inputBaseClass} py-2.5 pr-10`}
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-black transition-colors cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-black transition-colors cursor-pointer"
                             aria-label={showPassword ? "Hide password" : "Show password"}
                           >
-                            {showPassword ? (
-                              <EyeOff className="w-4 h-4" />
-                            ) : (
-                              <Eye className="w-4 h-4" />
-                            )}
+                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
                         </div>
                         {registerForm.formState.errors.password && (
@@ -801,88 +877,91 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                             autoComplete="new-password"
                             {...registerForm.register("confirmPassword")}
                             placeholder="Repeat password"
-                            className="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-gray-50/80 hover:bg-gray-100/70 focus:bg-white border border-gray-200/90 focus:border-black focus:ring-4 focus:ring-black/5 outline-none font-semibold text-xs text-black transition-all placeholder:text-gray-400"
+                            className={`${inputBaseClass} py-2.5 pr-10`}
                           />
                           <button
                             type="button"
                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-black transition-colors cursor-pointer"
-                            aria-label={
-                              showConfirmPassword ? "Hide password" : "Show password"
-                            }
+                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-black transition-colors cursor-pointer"
+                            aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                           >
-                            {showConfirmPassword ? (
-                              <EyeOff className="w-4 h-4" />
-                            ) : (
-                              <Eye className="w-4 h-4" />
-                            )}
+                            {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
                         </div>
                         {registerForm.formState.errors.confirmPassword && (
                           <p className="text-[11px] text-rose-600 mt-1 font-semibold flex items-center gap-1">
                             <span>•</span>
-                            <span>
-                              {registerForm.formState.errors.confirmPassword.message}
-                            </span>
+                            <span>{registerForm.formState.errors.confirmPassword.message}</span>
                           </p>
                         )}
                       </div>
                     </motion.div>
 
-                    {/* Animated Laser Security Strength Equalizer */}
-                    {watchedRegisterPassword.length > 0 && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        className="p-3 rounded-2xl bg-gray-50 border border-gray-100 space-y-2 overflow-hidden"
-                      >
-                        <div className="flex items-center justify-between text-[10px]">
-                          <span className="font-extrabold text-gray-700 uppercase tracking-wider">
-                            Password Security:{" "}
-                            <strong className="text-black font-black">
-                              {passwordStrength.label}
-                            </strong>
-                          </span>
-                          {watchedRegisterConfirm.length > 0 && (
-                            <span
-                              className={`font-black flex items-center gap-1 uppercase tracking-wider text-[10px] ${
-                                watchedRegisterPassword === watchedRegisterConfirm
-                                  ? "text-emerald-600"
-                                  : "text-amber-600"
-                              }`}
-                            >
-                              {watchedRegisterPassword === watchedRegisterConfirm ? (
-                                <>
-                                  <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                  <span>Passwords Match</span>
-                                </>
-                              ) : (
-                                <span>Does Not Match Yet</span>
-                              )}
+                    {/* Animated Laser Strength Meter + Live Requirement Chips */}
+                    <AnimatePresence>
+                      {watchedRegisterPassword.length > 0 && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.25, ease: LUXURY_EASE }}
+                          className="p-3 rounded-2xl bg-[#F8F8F7] border border-gray-200/80 space-y-2.5 overflow-hidden"
+                        >
+                          <div className="flex items-center justify-between text-[10px]">
+                            <span className="font-extrabold text-gray-600 uppercase tracking-wider">
+                              Password Strength:{" "}
+                              <strong className="text-black font-black">
+                                {passwordChecks.label}
+                              </strong>
                             </span>
-                          )}
-                        </div>
-                        <div className="grid grid-cols-4 gap-1.5">
-                          {[1, 2, 3, 4].map((level) => (
-                            <div
-                              key={level}
-                              className={`h-2 rounded-full transition-all duration-300 ${
-                                passwordStrength.score >= level
-                                  ? passwordStrength.color
-                                  : "bg-gray-200"
-                              } ${
-                                passwordStrength.score >= 4 && level === 4
-                                  ? "shadow-[0_0_8px_#D6FF00]"
-                                  : ""
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
+                            <span className="font-mono text-[10px] text-gray-400">
+                              {watchedRegisterPassword.length}/10+
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {[1, 2, 3, 4].map((level) => (
+                              <div
+                                key={level}
+                                className={`h-1.5 rounded-full transition-all duration-300 ${
+                                  passwordChecks.score >= level
+                                    ? passwordChecks.color
+                                    : "bg-gray-200"
+                                } ${
+                                  passwordChecks.score >= 4 && level === 4
+                                    ? "shadow-[0_0_8px_#D6FF00]"
+                                    : ""
+                                }`}
+                              />
+                            ))}
+                          </div>
+
+                          <div className="flex flex-wrap gap-1.5 pt-0.5">
+                            {[
+                              { ok: passwordChecks.hasLength, label: "10+ chars" },
+                              { ok: passwordChecks.hasLetter, label: "Letter" },
+                              { ok: passwordChecks.hasNumber, label: "Number" },
+                              { ok: passwordChecks.matches, label: "Match" },
+                            ].map((req) => (
+                              <span
+                                key={req.label}
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
+                                  req.ok
+                                    ? "bg-[#111111] text-[#D6FF00]"
+                                    : "bg-gray-200/70 text-gray-500"
+                                }`}
+                              >
+                                {req.ok && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                                <span>{req.label}</span>
+                              </span>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
                     {/* Terms Agreement */}
-                    <motion.div variants={itemVariants} className="pt-1">
+                    <motion.div variants={fieldVariants} className="pt-1">
                       <label
                         htmlFor="agreeTerms"
                         className="flex items-start gap-2.5 text-xs text-gray-600 font-medium cursor-pointer select-none"
@@ -909,20 +988,28 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                       )}
                     </motion.div>
 
-                    {/* Submit CTA */}
-                    <motion.div variants={itemVariants} className="pt-1">
-                      <button
+                    {/* Shimmer Submit CTA */}
+                    <motion.div variants={fieldVariants} className="pt-1">
+                      <motion.button
+                        whileHover={{ scale: 1.01 }}
+                        whileTap={{ scale: 0.985 }}
+                        transition={SPRING_SNAPPY}
                         type="submit"
                         disabled={registerForm.formState.isSubmitting}
-                        className="w-full py-3.5 px-6 rounded-2xl bg-[#111111] hover:bg-black text-[#D6FF00] font-black text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-xl hover:scale-[1.008] active:scale-[0.99] flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-60"
+                        className="btn-shimmer w-full py-3.5 px-6 rounded-2xl bg-[#111111] hover:bg-black text-[#D6FF00] font-black text-xs uppercase tracking-widest shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45)] hover:shadow-[0_18px_36px_-10px_rgba(0,0,0,0.55)] flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-60"
                       >
-                        <span>
-                          {registerForm.formState.isSubmitting
-                            ? "Creating Account..."
-                            : "Create STEAV Account"}
-                        </span>
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                      </button>
+                        {registerForm.formState.isSubmitting ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Creating Account...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Create STEAV Account</span>
+                            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                          </>
+                        )}
+                      </motion.button>
                     </motion.div>
                   </form>
                 </motion.div>
@@ -930,7 +1017,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
             </AnimatePresence>
           </div>
 
-          {/* Clean Bottom Navigation & Quick Demo Access */}
+          {/* Bottom Navigation Footer */}
           <div className="pt-6 mt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
             <div>
               {mode === "login" ? (
@@ -946,7 +1033,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                 </span>
               ) : (
                 <span>
-                  Already an STEAV patron?{" "}
+                  Already a STEAV patron?{" "}
                   <button
                     type="button"
                     onClick={() => handleSwitchMode("login")}
