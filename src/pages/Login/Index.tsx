@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, LayoutGroup, type Variants } from "framer-motion";
 import {
   ArrowRight,
   ArrowLeft,
@@ -53,6 +53,45 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 interface AuthProps {
   initialMode?: "login" | "register";
 }
+
+const SPLIT_TRANSITION = {
+  duration: 0.68,
+  ease: [0.22, 1, 0.36, 1] as [number, number, number, number],
+};
+
+const formContainerVariants: Variants = {
+  hidden: (isRegister: boolean) => ({
+    opacity: 0,
+    x: isRegister ? -22 : 22,
+    filter: "blur(4px)",
+  }),
+  show: {
+    opacity: 1,
+    x: 0,
+    filter: "blur(0px)",
+    transition: {
+      duration: 0.38,
+      ease: LUXURY_EASE,
+      staggerChildren: 0.045,
+      delayChildren: 0.06,
+    },
+  },
+  exit: (isRegister: boolean) => ({
+    opacity: 0,
+    x: isRegister ? 18 : -18,
+    filter: "blur(3px)",
+    transition: { duration: 0.2, ease: "easeOut" },
+  }),
+};
+
+const formFieldVariants: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.34, ease: LUXURY_EASE },
+  },
+};
 
 export const Login: React.FC<AuthProps> = ({ initialMode }) => {
   const location = useLocation();
@@ -231,93 +270,138 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
   const inputClass =
     "w-full h-11 px-3.5 rounded-xl bg-white border border-neutral-200 hover:border-neutral-300 focus:border-[#0A0A0A] focus:ring-4 focus:ring-black/[0.06] outline-none text-sm text-[#0A0A0A] placeholder:text-neutral-400 transition-all duration-150";
 
+  const isRegister = mode === "register";
+
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-white text-[#0A0A0A] selection:bg-[#D6FF00] selection:text-black">
-      {/* ================================================================ */}
-      {/* LEFT HALF: Clean Editorial Luxury Showcase (Desktop)             */}
-      {/* ================================================================ */}
-      <div className="relative hidden lg:flex flex-col justify-between bg-[#0A0A0B] text-white p-12 xl:p-16 overflow-hidden">
-        <motion.img
-          key={mode}
-          src={
-            mode === "login"
-              ? "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1600&q=85"
-              : "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=85"
-          }
-          alt="STEAV Paris Editorial"
-          initial={{ opacity: 0, scale: 1.04 }}
-          animate={{ opacity: 0.55, scale: 1 }}
-          transition={{ duration: 0.7, ease: LUXURY_EASE }}
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-[#0A0A0B]/45 to-[#0A0A0B]/55" />
-
-        {/* Top Bar */}
-        <div className="relative z-10 flex items-center justify-between">
-          <Link to="/" className="inline-flex items-center gap-2.5 group">
-            <img
-              src="/navbar-logo.png?v=d6ff00"
-              alt="STEAV"
-              className="w-7 h-7 object-contain transition-transform duration-300 group-hover:scale-105"
+    <LayoutGroup>
+      <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-white text-[#0A0A0A] selection:bg-[#D6FF00] selection:text-black overflow-x-hidden">
+        {/* ================================================================ */}
+        {/* EDITORIAL SHOWCASE PANEL (Glides Left <-> Right on Mode Switch)  */}
+        {/* ================================================================ */}
+        <motion.div
+          layout="position"
+          transition={SPLIT_TRANSITION}
+          className={`relative hidden lg:flex flex-col justify-between bg-[#0A0A0B] text-white p-12 xl:p-16 overflow-hidden will-change-transform ${
+            isRegister ? "lg:order-2" : "lg:order-1"
+          }`}
+        >
+          <AnimatePresence mode="sync">
+            <motion.img
+              key={mode}
+              src={
+                mode === "login"
+                  ? "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1600&q=85"
+                  : "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=85"
+              }
+              alt="STEAV Paris Editorial"
+              initial={{ opacity: 0, scale: 1.09 }}
+              animate={{ opacity: 0.56, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.04 }}
+              transition={{ duration: 0.75, ease: LUXURY_EASE }}
+              className="absolute inset-0 w-full h-full object-cover object-center"
             />
-            <span className="font-black tracking-[-0.04em] text-xl text-white">
-              STEAV
-            </span>
-            <span className="text-[10px] font-semibold tracking-[0.28em] text-neutral-400 uppercase">
-              PARIS
-            </span>
-          </Link>
-
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to store</span>
-          </Link>
-        </div>
-
-        {/* Bottom Editorial Copy */}
-        <div className="relative z-10 max-w-md space-y-6">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`copy-${mode}`}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.35, ease: LUXURY_EASE }}
-              className="space-y-4"
-            >
-              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#D6FF00]" />
-                <span>{mode === "login" ? "Patron Portal" : "Private Membership"}</span>
-              </div>
-
-              <h2 className="text-4xl xl:text-[42px] font-semibold tracking-[-0.03em] leading-[1.08] text-white">
-                {mode === "login"
-                  ? "Architectural tailoring, delivered effortlessly."
-                  : "Join the house for private drops and instant checkout."}
-              </h2>
-
-              <p className="text-sm text-neutral-300/90 leading-relaxed">
-                {mode === "login"
-                  ? "Track live orders, download official tax invoices, and check out in seconds with NBC Bakong KHQR."
-                  : "Create your account to save your wardrobe wishlist, track shipments in real time, and pay seamlessly in USD or KHR."}
-              </p>
-            </motion.div>
           </AnimatePresence>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-[#0A0A0B]/45 to-[#0A0A0B]/55" />
 
-          <div className="pt-6 border-t border-white/15 flex items-center justify-between text-[11px] text-neutral-400 tracking-wider uppercase">
-            <span>AW26 Collection</span>
-            <span>Paris · Phnom Penh</span>
+          {/* Subtle Acid-Lime Accent Sweep Line on Panel Transition */}
+          <motion.div
+            key={`beam-${mode}`}
+            initial={{ scaleX: 0, opacity: 0.9 }}
+            animate={{ scaleX: 1, opacity: 0 }}
+            transition={{ duration: 0.8, ease: LUXURY_EASE }}
+            style={{ transformOrigin: isRegister ? "100% 50%" : "0% 50%" }}
+            className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#D6FF00] to-transparent z-20 pointer-events-none"
+          />
+
+          {/* Top Bar */}
+          <div className="relative z-10 flex items-center justify-between">
+            <Link to="/" className="inline-flex items-center gap-2.5 group">
+              <img
+                src="/navbar-logo.png?v=d6ff00"
+                alt="STEAV"
+                className="w-7 h-7 object-contain transition-transform duration-300 group-hover:scale-105"
+              />
+              <span className="font-black tracking-[-0.04em] text-xl text-white">
+                STEAV
+              </span>
+              <span className="text-[10px] font-semibold tracking-[0.28em] text-neutral-400 uppercase">
+                PARIS
+              </span>
+            </Link>
+
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to store</span>
+            </Link>
           </div>
-        </div>
-      </div>
 
-      {/* ================================================================ */}
-      {/* RIGHT HALF: Standard, Crisp Authentication Form                  */}
-      {/* ================================================================ */}
-      <div className="flex flex-col justify-between min-h-screen px-6 sm:px-12 py-8 sm:py-10 bg-white">
+          {/* Bottom Editorial Copy with Masked Vertical Film Reveal */}
+          <div className="relative z-10 max-w-md space-y-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`copy-${mode}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.28, ease: LUXURY_EASE }}
+                className="space-y-4"
+              >
+                <motion.div
+                  initial={{ opacity: 0, x: -12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.4, delay: 0.08, ease: LUXURY_EASE }}
+                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-300"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D6FF00] shadow-[0_0_8px_#D6FF00]" />
+                  <span>{mode === "login" ? "Patron Portal" : "Private Membership"}</span>
+                </motion.div>
+
+                <div className="overflow-hidden">
+                  <motion.h2
+                    initial={{ y: "100%", opacity: 0 }}
+                    animate={{ y: "0%", opacity: 1 }}
+                    transition={{ duration: 0.55, delay: 0.1, ease: LUXURY_EASE }}
+                    className="text-4xl xl:text-[42px] font-semibold tracking-[-0.03em] leading-[1.08] text-white"
+                  >
+                    {mode === "login"
+                      ? "Architectural tailoring, delivered effortlessly."
+                      : "Join the house for private drops and instant checkout."}
+                  </motion.h2>
+                </div>
+
+                <motion.p
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.18, ease: LUXURY_EASE }}
+                  className="text-sm text-neutral-300/90 leading-relaxed"
+                >
+                  {mode === "login"
+                    ? "Track live orders, download official tax invoices, and check out in seconds with NBC Bakong KHQR."
+                    : "Create your account to save your wardrobe wishlist, track shipments in real time, and pay seamlessly in USD or KHR."}
+                </motion.p>
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="pt-6 border-t border-white/15 flex items-center justify-between text-[11px] text-neutral-400 tracking-wider uppercase">
+              <span>AW26 Collection</span>
+              <span>Paris · Phnom Penh</span>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* ================================================================ */}
+        {/* AUTHENTICATION FORM PANEL (Glides Right <-> Left on Mode Switch) */}
+        {/* ================================================================ */}
+        <motion.div
+          layout="position"
+          transition={SPLIT_TRANSITION}
+          className={`flex flex-col justify-between min-h-screen px-6 sm:px-12 py-8 sm:py-10 bg-white will-change-transform ${
+            isRegister ? "lg:order-1" : "lg:order-2"
+          }`}
+        >
         {/* Mobile Top Navigation */}
         <div className="flex items-center justify-between lg:justify-end">
           <Link to="/" className="lg:hidden inline-flex items-center gap-2">
@@ -400,30 +484,31 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
             </div>
           )}
 
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence mode="wait" custom={isRegister} initial={false}>
             {mode === "login" ? (
               <motion.div
                 key="form-login"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.22, ease: LUXURY_EASE }}
+                custom={isRegister}
+                variants={formContainerVariants}
+                initial="hidden"
+                animate="show"
+                exit="exit"
               >
-                <div className="mb-6">
+                <motion.div variants={formFieldVariants} className="mb-6">
                   <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[#0A0A0A]">
                     Welcome back
                   </h1>
                   <p className="text-sm text-neutral-500 mt-1">
                     Enter your credentials to access your account.
                   </p>
-                </div>
+                </motion.div>
 
                 <form
                   onSubmit={loginForm.handleSubmit(onLoginSubmit)}
                   className="space-y-4"
                   noValidate
                 >
-                  <div>
+                  <motion.div variants={formFieldVariants}>
                     <label
                       htmlFor="login-email"
                       className="block text-xs font-medium text-neutral-700 mb-1.5"
@@ -443,9 +528,9 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                         {loginForm.formState.errors.email.message}
                       </p>
                     )}
-                  </div>
+                  </motion.div>
 
-                  <div>
+                  <motion.div variants={formFieldVariants}>
                     <div className="flex items-center justify-between mb-1.5">
                       <label
                         htmlFor="login-password"
@@ -489,7 +574,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                         {loginForm.formState.errors.password.message}
                       </p>
                     )}
-                  </div>
+                  </motion.div>
 
                   {resetSent && (
                     <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
@@ -514,10 +599,13 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                   </div>
 
                   <motion.button
-                    whileTap={{ scale: 0.99 }}
+                    variants={formFieldVariants}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.985 }}
+                    transition={SPRING_SNAPPY}
                     type="submit"
                     disabled={loginForm.formState.isSubmitting}
-                    className="w-full h-11 mt-2 rounded-xl bg-[#0A0A0A] hover:bg-neutral-800 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-60"
+                    className="btn-shimmer w-full h-11 mt-2 rounded-xl bg-[#0A0A0A] hover:bg-neutral-800 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-60"
                   >
                     {loginForm.formState.isSubmitting ? (
                       <>
@@ -547,26 +635,27 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
             ) : (
               <motion.div
                 key="form-register"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.22, ease: LUXURY_EASE }}
+                custom={isRegister}
+                variants={formContainerVariants}
+                initial="hidden"
+                animate="show"
+                exit="exit"
               >
-                <div className="mb-6">
+                <motion.div variants={formFieldVariants} className="mb-6">
                   <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[#0A0A0A]">
                     Create your account
                   </h1>
                   <p className="text-sm text-neutral-500 mt-1">
                     Register in under a minute for faster checkout.
                   </p>
-                </div>
+                </motion.div>
 
                 <form
                   onSubmit={registerForm.handleSubmit(onRegisterSubmit)}
                   className="space-y-3.5"
                   noValidate
                 >
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <motion.div variants={formFieldVariants} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label
                         htmlFor="reg-name"
@@ -605,9 +694,9 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                         className={inputClass}
                       />
                     </div>
-                  </div>
+                  </motion.div>
 
-                  <div>
+                  <motion.div variants={formFieldVariants}>
                     <label
                       htmlFor="reg-email"
                       className="block text-xs font-medium text-neutral-700 mb-1.5"
@@ -627,9 +716,9 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                         {registerForm.formState.errors.email.message}
                       </p>
                     )}
-                  </div>
+                  </motion.div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <motion.div variants={formFieldVariants} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label
                         htmlFor="reg-password"
@@ -703,7 +792,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                         </p>
                       )}
                     </div>
-                  </div>
+                  </motion.div>
 
                   {/* Clean Password Strength Indicator */}
                   {watchedRegisterPassword.length > 0 && (
@@ -779,10 +868,13 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                   </div>
 
                   <motion.button
-                    whileTap={{ scale: 0.99 }}
+                    variants={formFieldVariants}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.985 }}
+                    transition={SPRING_SNAPPY}
                     type="submit"
                     disabled={registerForm.formState.isSubmitting}
-                    className="w-full h-11 mt-1 rounded-xl bg-[#0A0A0A] hover:bg-neutral-800 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-60"
+                    className="btn-shimmer w-full h-11 mt-1 rounded-xl bg-[#0A0A0A] hover:bg-neutral-800 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-60"
                   >
                     {registerForm.formState.isSubmitting ? (
                       <>
@@ -823,10 +915,11 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
             Privacy &amp; Terms
           </Link>
         </div>
-      </div>
+      </motion.div>
 
       <ToastNotification />
     </div>
+    </LayoutGroup>
   );
 };
 
