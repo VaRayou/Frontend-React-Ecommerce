@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   AlertCircle,
   AlertTriangle,
-  Sparkles,
   RefreshCw,
   FolderOpen,
   X,
@@ -1491,7 +1490,6 @@ export function ManageProducts() {
               <div className="p-4 rounded-2xl bg-gray-50/70 border border-gray-200 space-y-3">
                 <div className="flex items-center justify-between border-b border-gray-200 pb-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-gray-900 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-black" />
                     <span>Storefront Badges &amp; Placements</span>
                   </span>
                   <span className="text-[11px] text-gray-500 font-semibold">
@@ -2127,7 +2125,6 @@ export function ManageProducts() {
               <div className="p-4 rounded-2xl bg-gradient-to-b from-gray-950 to-neutral-900 text-white border border-gray-800 space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-gray-800">
                   <div className="flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#D6FF00]" />
                     <span className="text-[11px] font-black uppercase tracking-widest text-[#D6FF00]">
                       Live Home Page Card Preview
                     </span>
@@ -2249,7 +2246,7 @@ export function ManageProducts() {
                         </span>
                       ) : Number(formData.stock) <= 3 ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/50 text-[10px] font-black text-amber-950">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                           Only {formData.stock} left in studio
                         </span>
                       ) : (

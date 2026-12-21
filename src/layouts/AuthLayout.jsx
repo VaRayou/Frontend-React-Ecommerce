@@ -6,7 +6,7 @@ export function AuthLayout() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F6F4] text-[#111111]">
       {/* Brand Header */}
-      <header className="px-6 py-4 bg-white/80 backdrop-blur-md border-b border-gray-200/80 flex items-center justify-between sticky top-0 z-30">
+      <header className="px-6 py-4 bg-white border-b border-gray-200/80 flex items-center justify-between sticky top-0 z-30">
         <Link to="/" className="inline-flex items-center gap-2.5 group">
           <img
             src="/favicon-32x32.png"

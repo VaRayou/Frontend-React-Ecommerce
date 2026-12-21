@@ -13,7 +13,6 @@ import {
   Mail,
   Edit3,
   Lock,
-  Sparkles,
   Award,
   TrendingUp,
   DollarSign,
@@ -303,7 +302,7 @@ export const Profile: React.FC = () => {
         {/* Quick stat cards */}
         <div className="flex flex-wrap sm:flex-nowrap gap-3 w-full md:w-auto">
           {/* Lifetime Spend Stat */}
-          <div className="flex-1 md:flex-initial p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 text-center min-w-[110px]">
+          <div className="flex-1 md:flex-initial p-4 rounded-2xl bg-white/10 border border-white/10 text-center min-w-[110px]">
             <span className="text-lg font-black text-[#D6FF00] block">
               {formatPrice(totalLifetimeSpend)}
             </span>
@@ -314,7 +313,7 @@ export const Profile: React.FC = () => {
 
           <Link
             to="/orders"
-            className="flex-1 md:flex-initial p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/10 text-center transition-colors min-w-[90px]"
+            className="flex-1 md:flex-initial p-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-center transition-colors min-w-[90px]"
           >
             <span className="text-lg font-black text-[#D6FF00] block">
               {liveOrdersCount}
@@ -326,7 +325,7 @@ export const Profile: React.FC = () => {
 
           <Link
             to="/wishlist"
-            className="flex-1 md:flex-initial p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/10 text-center transition-colors min-w-[90px]"
+            className="flex-1 md:flex-initial p-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-center transition-colors min-w-[90px]"
           >
             <span className="text-lg font-black text-[#D6FF00] block">
               {wishlistItems.length}

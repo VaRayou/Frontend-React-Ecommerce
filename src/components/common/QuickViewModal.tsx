@@ -120,7 +120,7 @@ export const QuickViewModal: React.FC = () => {
               className="relative w-full max-w-4xl max-h-[85vh] sm:max-h-[90vh] bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 flex flex-col"
             >
               {/* Mobile Sticky Top Header Bar (Always Visible on Phone) */}
-              <div className="md:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-md border-b border-gray-100 shrink-0">
+              <div className="md:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-white border-b border-gray-100 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="w-2 h-2 rounded-full bg-[#D6FF00] ring-2 ring-black shrink-0" />
                   <span className="text-[11px] font-black uppercase tracking-widest text-black truncate">
@@ -177,7 +177,7 @@ export const QuickViewModal: React.FC = () => {
                             e.stopPropagation();
                             setSelectedImage((prev) => (prev - 1 + product.images.length) % product.images.length);
                           }}
-                          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-black backdrop-blur-md flex items-center justify-center shadow-md transition-all hover:scale-110 active:scale-95 cursor-pointer z-10"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white hover:bg-gray-50 text-black flex items-center justify-center shadow-md transition-all hover:scale-110 active:scale-95 cursor-pointer z-10"
                           aria-label="Previous photo"
                         >
                           <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
@@ -190,7 +190,7 @@ export const QuickViewModal: React.FC = () => {
                             e.stopPropagation();
                             setSelectedImage((prev) => (prev + 1) % product.images.length);
                           }}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-black backdrop-blur-md flex items-center justify-center shadow-md transition-all hover:scale-110 active:scale-95 cursor-pointer z-10"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white hover:bg-gray-50 text-black flex items-center justify-center shadow-md transition-all hover:scale-110 active:scale-95 cursor-pointer z-10"
                           aria-label="Next photo"
                         >
                           <ChevronRight className="w-5 h-5 stroke-[2.5]" />

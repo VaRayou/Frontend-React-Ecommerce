@@ -7,7 +7,6 @@ import {
   Minus,
   ShoppingBag,
   ArrowRight,
-  Sparkles,
   Tag,
   ShieldCheck,
   RotateCcw,
@@ -132,7 +131,6 @@ export const Cart: React.FC = () => {
       <div className="mb-6 sm:mb-10 p-4 sm:p-5 rounded-2xl bg-white border border-gray-100 shadow-xs">
         <div className="flex items-center justify-between text-xs font-bold text-black mb-2 gap-2">
           <span className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#D6FF00] fill-[#D6FF00] shrink-0" />
             {amountRemaining === 0 ? (
               <span className="text-emerald-700">
                 Congratulations! You qualify for <strong>FREE Express Worldwide Shipping</strong>.

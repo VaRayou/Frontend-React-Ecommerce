@@ -13,7 +13,6 @@ import {
   Trash2,
   Receipt,
   Send,
-  Sparkles,
   RefreshCw,
   Mail,
 } from "lucide-react";
@@ -995,7 +994,6 @@ export function Settings() {
                       : "bg-emerald-50 border-emerald-200 text-emerald-800"
                   }`}
                 >
-                  <Sparkles className="w-4 h-4 shrink-0" />
                   <span>{telegramStatus.feedback}</span>
                 </div>
               )}
@@ -1037,7 +1035,6 @@ export function Settings() {
                   onClick={handleEnableInteractiveWebhook}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 transition-all font-black text-xs uppercase tracking-wider cursor-pointer shadow-xs disabled:opacity-50"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-sky-600" />
                   <span>Enable 2-Way Bot Commands</span>
                 </button>
               </div>
@@ -1227,7 +1224,7 @@ export function Settings() {
                   {emailForm.brevoApiKey && emailForm.brevoApiKey.trim().startsWith("xsmtpsib-") && (
                     <div className="p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs text-rose-900 space-y-1 shadow-xs">
                       <p className="font-black text-rose-950 flex items-center gap-1.5">
-                        <span>❌ Wrong Key: SMTP Relay Password Detected</span>
+                        <span>Wrong Key: SMTP Relay Password Detected</span>
                       </p>
                       <p className="text-[11px] leading-relaxed">
                         The key you pasted starts with <code>xsmtpsib-</code>, which is an <strong>SMTP Password</strong>. Brevo's REST API will reject this with "Key not found".
@@ -1274,7 +1271,7 @@ export function Settings() {
 
                   <div className="p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] text-amber-900 space-y-1">
                     <p className="font-extrabold flex items-center gap-1.5 text-amber-950">
-                      <span>⚠️ Crucial Brevo Requirement:</span>
+                      <span>Crucial Brevo Requirement:</span>
                     </p>
                     <p>
                       Brevo will <strong>reject any email</strong> where the Sender Email is unauthorized. The Sender Email above must match the <strong>email address you used to sign up for Brevo</strong> (e.g. <code>varayouk@gmail.com</code>), or a verified sender added in{" "}
@@ -1374,7 +1371,6 @@ export function Settings() {
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 shrink-0" />
                       <span>{emailStatus.feedback}</span>
                     </div>
                     {emailStatus.details && (

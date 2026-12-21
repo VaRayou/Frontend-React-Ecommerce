@@ -82,11 +82,11 @@ export function ManagePayments() {
           if (!active) return;
           if (payload.eventType === "INSERT") {
             const ordNum = payload.new?.order_number || "Payment";
-            showNotification(`💳 KHQR Transaction Logged: #${ordNum}`);
+            showNotification(`KHQR Transaction Logged: #${ordNum}`);
           } else if (payload.eventType === "UPDATE") {
             if (payload.new?.status === "PAID") {
               soundEffects.playOrderChime();
-              showNotification(`✅ Bakong Payment PAID: $${payload.new?.amount} (${payload.new?.order_number})`);
+              showNotification(`Bakong Payment PAID: $${payload.new?.amount} (${payload.new?.order_number})`);
             }
           }
           loadPayments(true);
@@ -384,7 +384,7 @@ export function ManagePayments() {
       {/* NBC Bakong Gateway Banner */}
       <div className="bg-gradient-to-r from-[#E1232E] to-[#b51620] text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4 shadow-md">
         <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center border border-white/25 shrink-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 flex items-center justify-center border border-white/25 shrink-0">
             <QrCode className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
           </div>
           <div className="min-w-0">

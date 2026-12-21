@@ -514,8 +514,8 @@ export function ManageUsers() {
                 onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                 className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-gray-200 font-semibold"
               >
-                <option value="Active">🟢 Active</option>
-                <option value="Inactive">⚪ Inactive</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
               </select>
             </div>
           </div>

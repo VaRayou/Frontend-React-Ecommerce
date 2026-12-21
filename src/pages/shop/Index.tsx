@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Filter, X, SlidersHorizontal, ArrowUpDown, RotateCcw, Check, Search, Sparkles } from "lucide-react";
+import { Filter, X, SlidersHorizontal, ArrowUpDown, RotateCcw, Check, Search } from "lucide-react";
 import { ProductGrid } from "../../components/product/ProductGrid";
 import { productService } from "../../services/productService";
 import { categoryService } from "../../services/categoryService";
@@ -210,7 +210,6 @@ export const Shop: React.FC = () => {
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[#D6FF00] text-[10px] font-black tracking-[0.2em] uppercase mb-2.5 sm:mb-3">
-              <Sparkles className="w-3 h-3" />
               <span>Autumn / Winter 2026 Catalog</span>
             </div>
             <h1 className="text-2xl sm:text-5xl font-black tracking-tight text-white uppercase leading-none">
@@ -227,7 +226,7 @@ export const Shop: React.FC = () => {
           </div>
 
           {/* Animated Quick-Switch Category Pills */}
-          <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md overflow-x-auto no-scrollbar max-w-full sm:flex-wrap">
+          <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-white/10 border border-white/10 overflow-x-auto no-scrollbar max-w-full sm:flex-wrap">
             {[
               { label: "All Pieces", slug: "all" },
               ...liveCategories.slice(0, 6).map((c) => ({

@@ -14,7 +14,6 @@ import {
   ArrowRight,
   ArrowLeft,
   ShoppingBag,
-  Sparkles,
   RefreshCw,
   MapPin,
   Navigation,
@@ -1030,7 +1029,6 @@ export const Checkout: React.FC = () => {
               {promoCode ? (
                 <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
                     <div>
                       <span className="font-bold text-emerald-950 block">{promoCode} Active</span>
                       <span className="text-[10px] text-emerald-700">

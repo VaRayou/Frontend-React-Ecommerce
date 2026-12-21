@@ -122,7 +122,7 @@ export const KhqrPaymentModal: React.FC<KhqrPaymentModalProps> = ({
         } else if (res.rate_limit_exceeded) {
           if (pollingRef.current) clearInterval(pollingRef.current);
           setBankHint(
-            "⚠️ NBC Bakong daily developer query limit reached (100 req/day). If you transferred, your order is safely logged and will be confirmed by store admin.",
+            "NBC Bakong daily developer query limit reached (100 req/day). If you transferred, your order is safely logged and will be confirmed by store admin.",
           );
         }
       } catch {
@@ -224,7 +224,7 @@ export const KhqrPaymentModal: React.FC<KhqrPaymentModalProps> = ({
           files: [file],
         });
         setBankHint(
-          "✅ Tap 'Save Image' in the share sheet to save directly into your Photos app!",
+          "Tap 'Save Image' in the share sheet to save directly into your Photos app.",
         );
         return;
       }
@@ -239,7 +239,7 @@ export const KhqrPaymentModal: React.FC<KhqrPaymentModalProps> = ({
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
       setBankHint(
-        "✅ QR Code saved! Open your bank app (Bakong, ABA, ACLEDA) and upload from photos.",
+        "QR Code saved. Open your bank app (Bakong, ABA, ACLEDA) and upload from photos.",
       );
     } catch (e: any) {
       if (e?.name !== "AbortError") {
@@ -293,7 +293,7 @@ export const KhqrPaymentModal: React.FC<KhqrPaymentModalProps> = ({
           {/* ── PAID: CELEBRATION VIEW ── */}
           {isPaid ? (
             <div className="py-6 space-y-3.5 animate-in zoom-in-90 duration-300">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-lg animate-bounce">
+              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-lg">
                 <CheckCircle2 className="w-10 h-10 stroke-[2.5]" />
               </div>
               <div>
@@ -446,7 +446,7 @@ export const KhqrPaymentModal: React.FC<KhqrPaymentModalProps> = ({
               <div className="p-2.5 rounded-2xl bg-gradient-to-r from-gray-50 via-white to-gray-50 border border-gray-200/80 shadow-2xs flex items-center justify-between text-left">
                 <div className="flex items-center gap-2.5">
                   <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 shrink-0 border border-emerald-100">
-                    <span className="absolute inline-flex h-full w-full rounded-xl bg-emerald-400 opacity-25 animate-ping" />
+                    <span className="absolute inline-flex h-full w-full rounded-xl bg-emerald-400 opacity-20" />
                     <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
                   </div>
                   <div>

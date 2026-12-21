@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, Sparkles, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { categoryService, countProductsInCategory } from "../../services/categoryService";
 import { productService } from "../../services/productService";
 
@@ -61,7 +61,6 @@ export const Categories: React.FC = () => {
         className="text-center max-w-2xl mx-auto space-y-2.5 sm:space-y-3"
       >
         <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-black text-[#D6FF00] text-[10px] font-black tracking-[0.2em] uppercase">
-          <Sparkles className="w-3 h-3" />
           <span>Curated Worlds</span>
         </span>
         <h1 className="text-2xl sm:text-5xl font-black tracking-tight text-black uppercase">
@@ -98,7 +97,6 @@ export const Categories: React.FC = () => {
 
                 <div className="relative z-10 text-white space-y-1.5 sm:space-y-2">
                   <div className="flex items-center gap-2 text-[10px] sm:text-xs font-bold text-[#D6FF00] uppercase tracking-widest">
-                    <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                     <span>{cat.itemCount} Designs Available</span>
                   </div>
 

@@ -65,7 +65,7 @@ export const AdminLogin = () => {
         </div>
 
         {/* Controller Login Card */}
-        <div className="bg-[#121418] border border-white/10 rounded-3xl p-7 sm:p-8 shadow-2xl space-y-6 backdrop-blur-xl">
+        <div className="bg-[#121418] border border-white/10 rounded-3xl p-7 sm:p-8 shadow-2xl space-y-6">
           {error && (
             <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-semibold animate-in fade-in duration-200">
               {error}

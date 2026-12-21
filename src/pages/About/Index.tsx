@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Sparkles, ShieldCheck, Globe, Award, ArrowRight } from "lucide-react";
+import { ShieldCheck, Globe, Award, ArrowRight } from "lucide-react";
 
 export const About: React.FC = () => {
   return (

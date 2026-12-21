@@ -18,7 +18,6 @@ import {
   Check,
   Send,
   XCircle,
-  Sparkles,
   Mail,
 } from "lucide-react";
 import { orderService } from "../../services/orderService";
@@ -630,7 +629,6 @@ export const TrackOrder: React.FC = () => {
                     <span className="text-xs font-black text-sky-950 uppercase tracking-wide">
                       Track via Telegram Bot
                     </span>
-                    <Sparkles className="w-3.5 h-3.5 text-sky-600" />
                   </div>
                   <p className="text-[11px] text-sky-800">
                     Send{" "}

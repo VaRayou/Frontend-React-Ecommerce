@@ -548,8 +548,8 @@ export function ManageCategories() {
               onChange={(e) => setFormData({ ...formData, status: e.target.value })}
               className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-gray-200 focus:ring-2 focus:ring-black/15 font-semibold"
             >
-              <option value="Active">🟢 Active (Visible)</option>
-              <option value="Inactive">⚪ Inactive (Hidden)</option>
+              <option value="Active">Active (Visible)</option>
+              <option value="Inactive">Inactive (Hidden)</option>
             </select>
           </div>
 

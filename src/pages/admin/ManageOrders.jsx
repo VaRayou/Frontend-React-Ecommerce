@@ -186,7 +186,7 @@ export function ManageOrders() {
             soundEffects.playOrderChime();
             const ordNum =
               payload.new?.order_number || payload.new?.id || "New";
-            showNotification(`🛍 Live Order Received: #${ordNum}`);
+            showNotification(`Live Order Received: #${ordNum}`);
           } else if (payload.eventType === "UPDATE") {
             const ordNum =
               payload.new?.order_number || payload.new?.id || "Order";
@@ -197,7 +197,7 @@ export function ManageOrders() {
               soundEffects.playOrderChime();
             }
             showNotification(
-              `🔄 Order #${ordNum} updated (${newSt} • ${paySt || "Pending"})`,
+              `Order #${ordNum} updated (${newSt} • ${paySt || "Pending"})`,
             );
           }
           loadOrders(true);

@@ -202,6 +202,8 @@ export function AdminSidebar({
           type="button"
           className="sidebar-toggle-btn desktop-only"
           onClick={onToggleCollapse}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? (

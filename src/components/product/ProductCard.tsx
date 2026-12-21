@@ -176,7 +176,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
           {/* Multi-Angle Gallery Dots (if product has >1 uploaded photos) */}
           {images.length > 1 && (
-            <div className="absolute top-3.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 px-2 py-1 rounded-full bg-black/45 backdrop-blur-md">
+            <div className="absolute top-3.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 px-2 py-1 rounded-full bg-black/65">
               {images.slice(0, 5).map((_, idx) => (
                 <button
                   key={idx}
@@ -204,7 +204,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             className={`absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer ${
               isWishlisted
                 ? "bg-white text-rose-500 shadow-md scale-105"
-                : "bg-white/85 backdrop-blur-md hover:bg-white text-gray-800 hover:text-black shadow-xs hover:scale-110"
+                : "bg-white/95 hover:bg-white text-gray-800 hover:text-black shadow-xs hover:scale-110"
             }`}
             title={isWishlisted ? "In Wishlist" : "Add to Wishlist"}
           >
@@ -220,7 +220,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             <button
               type="button"
               onClick={handleQuickViewClick}
-              className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-md text-black shadow-md flex items-center justify-center active:scale-90 transition-transform"
+              className="w-8 h-8 rounded-full bg-white text-black shadow-md flex items-center justify-center active:scale-90 transition-transform"
               title="Quick View"
               aria-label="Quick View"
             >
@@ -246,7 +246,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
           <div className="hidden md:flex absolute inset-x-2.5 bottom-2.5 z-10 gap-1.5 opacity-0 translate-y-2.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-250 ease-out">
             <button
               onClick={handleQuickViewClick}
-              className="flex-1 py-2.5 px-3 bg-white/95 hover:bg-white text-black text-[10px] font-extrabold tracking-widest uppercase rounded-xl shadow-lg backdrop-blur-md transition-all flex items-center justify-center gap-1.5 hover:scale-[1.02] cursor-pointer"
+              className="flex-1 py-2.5 px-3 bg-white hover:bg-gray-50 text-black text-[10px] font-extrabold tracking-widest uppercase rounded-xl shadow-lg transition-all flex items-center justify-center gap-1.5 hover:scale-[1.02] cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Quick View</span>

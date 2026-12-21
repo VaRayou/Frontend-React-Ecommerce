@@ -12,7 +12,7 @@ const SETTINGS_CACHE_TTL = 300000; // 5 minutes
 export const useStoreSettings = create(
   persist(
     (set, get) => ({
-      storeName: "STEAV PARIS — Flagship Studio",
+      storeName: "STEAV PARIS | Flagship Studio",
       storeEmail: "concierge@steav.com",
       storePhone: "+855 96 835 0317",
       storeAddress: "Phnom Penh • Paris • Global Flagship",

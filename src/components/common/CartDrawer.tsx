@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Trash2, ArrowRight, ShoppingBag, Plus, Minus, Sparkles } from "lucide-react";
+import { X, Trash2, ArrowRight, ShoppingBag, Plus, Minus } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCartStore } from "../../store/useCartStore";
 import { useUIStore } from "../../store/useUIStore";
@@ -101,7 +101,6 @@ export const CartDrawer: React.FC = () => {
             <div className="px-4 sm:px-5 py-3 bg-[#F8F8F8] border-b border-gray-100 text-xs shrink-0">
               <div className="flex items-center justify-between mb-1.5 font-medium">
                 <span className="flex items-center gap-1.5 text-gray-700">
-                  <Sparkles className="w-3.5 h-3.5 text-[#111111]" />
                   {amountRemaining === 0 ? (
                     <strong className="text-black font-semibold">
                       You've unlocked FREE Express Shipping!
