@@ -234,7 +234,7 @@ export function ManageUsers() {
     {
       title: "Phone",
       key: "phone",
-      render: (item) => <span className="text-xs text-gray-600 font-mono">{item.phone || "—"}</span>,
+      render: (item) => <span className="text-xs text-gray-600 font-mono">{item.phone || "-"}</span>,
     },
     {
       title: "Role & Tier",
@@ -363,7 +363,7 @@ export function ManageUsers() {
                   Phone
                 </span>
                 <span className="font-mono text-[11px] text-gray-700 truncate block">
-                  {item.phone || "—"}
+                  {item.phone || "-"}
                 </span>
               </div>
               <div>

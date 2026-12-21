@@ -103,7 +103,7 @@ const fieldVariants: Variants = {
 const COPY = {
   login: {
     badge: "Patron Portal",
-    title: "Architectural tailoring, delivered effortlessly.",
+    title: "Architectural tailoring, delivered on schedule.",
     body: "Track live orders, download official tax invoices, and check out in seconds with NBC Bakong KHQR.",
     image:
       "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1600&q=85",
@@ -111,7 +111,7 @@ const COPY = {
   register: {
     badge: "Private Membership",
     title: "Join the house for private drops and instant checkout.",
-    body: "Create your account to save your wardrobe wishlist, track shipments in real time, and pay seamlessly in USD or KHR.",
+    body: "Create your account to save your wardrobe wishlist, track shipments in real time, and pay directly in USD or KHR.",
     image:
       "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=85",
   },
@@ -463,6 +463,8 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                 key={mode}
                 src={copy.image}
                 alt=""
+                width={1600}
+                height={1200}
                 initial={{ clipPath: "inset(0 0 100% 0)", scale: 1.14, opacity: 0.56 }}
                 animate={{ clipPath: "inset(0 0 0% 0)", scale: 1, opacity: 0.56 }}
                 exit={{ opacity: 0.56, transition: { duration: 1 } }}
@@ -487,6 +489,8 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                 <img
                   src="/navbar-logo.png?v=d6ff00"
                   alt="STEAV"
+                  width={28}
+                  height={28}
                   className="w-7 h-7 object-contain transition-transform duration-300 group-hover:scale-105"
                 />
                 <span className="font-black tracking-[-0.04em] text-xl">STEAV</span>
@@ -496,7 +500,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
               </Link>
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/15 text-xs font-medium text-white/90 transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to store</span>
@@ -517,10 +521,7 @@ export const Login: React.FC<AuthProps> = ({ initialMode }) => {
                     transition={{ duration: 0.4, delay: 0.08, ease: LUXURY_EASE }}
                     className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-neutral-300 uppercase"
                   >
-                    <span className="relative flex w-1.5 h-1.5">
-                      <span className="absolute inset-0 rounded-full bg-[#D6FF00] animate-ping opacity-60" />
-                      <span className="relative w-1.5 h-1.5 rounded-full bg-[#D6FF00]" />
-                    </span>
+                    <span className="relative w-1.5 h-1.5 rounded-full bg-[#D6FF00]" />
                     {copy.badge}
                   </motion.div>
 

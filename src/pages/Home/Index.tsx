@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
-  Sparkles,
   Shield,
   RefreshCw,
   Truck,
@@ -49,19 +48,19 @@ const HERO_SLIDES = [
     image:
       "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=80",
     ctaPrimary: { label: "Shop Runway Collection", link: "/shop" },
-    ctaSecondary: { label: "Explore Curated Worlds", link: "/categories" },
+    ctaSecondary: { label: "Browse Categories", link: "/categories" },
   },
   {
     id: "slide-2",
     season: "Paris Flagship Exclusive Capsule",
-    headlineTop: "Effortless",
+    headlineTop: "Refined",
     headlineAccent: "Modernity.",
     subtitle:
       "Minimalist silhouettes in organic silk, brushed mohair, and full-grain Tuscan calfskin. Engineered to outlast seasonal trends.",
     image:
       "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1600&q=80",
     ctaPrimary: {
-      label: "Discover Women's Edit",
+      label: "Shop Women's Edit",
       link: "/shop?category=women",
     },
     ctaSecondary: { label: "View Men's Tailoring", link: "/shop?category=men" },
@@ -76,7 +75,7 @@ const HERO_SLIDES = [
     image:
       "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1600&q=80",
     ctaPrimary: {
-      label: "Explore Leather & Bags",
+      label: "Shop Leather & Bags",
       link: "/shop?category=bags",
     },
     ctaSecondary: { label: "Track Your Order", link: "/track-order" },
@@ -248,6 +247,8 @@ export const Home: React.FC = () => {
               <img
                 src={heroBackgroundImg}
                 alt={spotlightProduct?.name || currentSlide.season}
+                width={1600}
+                height={900}
                 fetchPriority="high"
                 decoding="async"
                 className="w-full h-full object-cover object-center"
@@ -272,8 +273,7 @@ export const Home: React.FC = () => {
                   className="space-y-2.5"
                 >
                   {/* Top Pill */}
-                  <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[9px] font-black tracking-[0.16em] uppercase text-[#D6FF00]">
-                    <Sparkles className="w-2.5 h-2.5 animate-pulse" />
+                  <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-black/60 border border-white/20 text-[9px] font-black tracking-[0.16em] uppercase text-[#D6FF00]">
                     <span>
                       {spotlightProduct?.category
                         ? `${spotlightProduct.category} COLLECTION • ${currentSlide.season}`
@@ -316,9 +316,9 @@ export const Home: React.FC = () => {
 
                     <Link
                       to="/shop"
-                      className="px-3.5 sm:px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/25 text-[10px] sm:text-[11px] font-black tracking-wider sm:tracking-widest uppercase transition-all hover:scale-[1.02] flex items-center justify-center gap-1.5"
+                      className="px-3.5 sm:px-5 py-2.5 rounded-full bg-black/50 hover:bg-black/70 text-white border border-white/25 text-[10px] sm:text-[11px] font-black tracking-wider sm:tracking-widest uppercase transition-all hover:scale-[1.02] flex items-center justify-center gap-1.5"
                     >
-                      <span>Explore All</span>
+                      <span>Shop All</span>
                     </Link>
                   </div>
                 </motion.div>
@@ -365,13 +365,13 @@ export const Home: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Column: Compact Glassmorphic Runway Piece Card (5 Cols) */}
+              {/* Right Column: Compact Runway Piece Card (5 Cols) */}
               {spotlightProduct && (
                 <div className="flex md:col-span-5 justify-center md:justify-end">
-                  <div className="w-full max-w-[270px] sm:max-w-[285px] rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/20 p-3 shadow-[0_16px_40px_rgba(0,0,0,0.55)]">
+                  <div className="w-full max-w-[270px] sm:max-w-[285px] rounded-2xl bg-[#111111]/90 border border-white/20 p-3 shadow-[0_16px_40px_rgba(0,0,0,0.55)]">
                     <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-wider text-[#D6FF00] mb-2 px-0.5 whitespace-nowrap">
                       <span className="flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#D6FF00] animate-ping shrink-0" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#D6FF00] shrink-0" />
                         Live Catalog Spotlight
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
@@ -408,11 +408,13 @@ export const Home: React.FC = () => {
                           spotlightProduct.images?.[0] || spotlightProduct.image
                         }
                         alt={spotlightProduct.name}
+                        width={400}
+                        height={410}
                         className="w-full h-full object-contain object-center transition-transform duration-700 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
                       <div className="absolute top-2.5 left-2.5">
-                        <span className="px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[#D6FF00] text-[8px] font-black uppercase tracking-wider border border-white/10">
+                        <span className="px-2 py-0.5 rounded-full bg-black/80 text-[#D6FF00] text-[8px] font-black uppercase tracking-wider border border-white/10">
                           {spotlightProduct.category}
                         </span>
                       </div>
@@ -511,7 +513,7 @@ export const Home: React.FC = () => {
                     30-Day Free Returns
                   </strong>
                   <span className="text-[9px] text-gray-400">
-                    Effortless boutique exchange
+                    Simple boutique exchange
                   </span>
                 </div>
               </div>
@@ -537,7 +539,7 @@ export const Home: React.FC = () => {
       </div>
 
       {/* =====================================================================
-          3. CURATED WORLDS — EDITORIAL BENTO DEPARTMENT SHOWCASE
+          3. CURATED WORLDS | EDITORIAL BENTO DEPARTMENT SHOWCASE
           ===================================================================== */}
       <motion.section
         initial={{ opacity: 0, y: 24 }}
@@ -552,7 +554,7 @@ export const Home: React.FC = () => {
               Curated Worlds
             </span>
             <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-black uppercase">
-              Explore by Department
+              Shop by Department
             </h2>
           </div>
           <Link
@@ -593,6 +595,8 @@ export const Home: React.FC = () => {
                   <img
                     src={cat.image}
                     alt={cat.name}
+                    width={600}
+                    height={750}
                     loading="lazy"
                     decoding="async"
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-108 opacity-90"
@@ -600,10 +604,10 @@ export const Home: React.FC = () => {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/15 group-hover:from-black/95 transition-colors" />
 
                   <div className="relative z-10 flex items-center justify-between">
-                    <span className="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[9px] sm:text-[10px] font-black text-[#D6FF00] tracking-wider sm:tracking-widest uppercase">
+                    <span className="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-black/75 border border-white/15 text-[9px] sm:text-[10px] font-black text-[#D6FF00] tracking-wider sm:tracking-widest uppercase">
                       {dynamicCount} {dynamicCount === 1 ? "Piece" : "Pieces"}
                     </span>
-                    <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white/15 backdrop-blur-md border border-white/20 group-hover:bg-[#D6FF00] group-hover:border-[#D6FF00] text-white group-hover:text-black flex items-center justify-center transition-all duration-300">
+                    <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-black/50 border border-white/20 group-hover:bg-[#D6FF00] group-hover:border-[#D6FF00] text-white group-hover:text-black flex items-center justify-center transition-all duration-300">
                       <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                     </div>
                   </div>
@@ -695,7 +699,7 @@ export const Home: React.FC = () => {
             to="/shop"
             className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#111111] hover:bg-black text-white hover:text-[#D6FF00] text-xs font-black tracking-widest uppercase transition-all shadow-md hover:shadow-xl hover:scale-[1.02] group"
           >
-            <span>Discover Full Catalog ({productsList.length} Styles)</span>
+            <span>View Full Catalog ({productsList.length} Styles)</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
         </div>
@@ -729,7 +733,7 @@ export const Home: React.FC = () => {
 
                 <p className="text-gray-400 text-xs sm:text-sm font-light leading-relaxed max-w-md">
                   Tap the interactive pins on the lookbook photography or select
-                  a numbered look below to inspect thefeatured runway piece in
+                  a numbered look below to inspect the featured runway piece in
                   real time.
                 </p>
               </div>
@@ -742,7 +746,7 @@ export const Home: React.FC = () => {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 16 }}
                   transition={{ duration: 0.35 }}
-                  className="p-4 sm:p-5 rounded-2xl bg-white/8 backdrop-blur-md border border-white/15 flex flex-col sm:flex-row items-start sm:items-center gap-4"
+                  className="p-4 sm:p-5 rounded-2xl bg-white/10 border border-white/15 flex flex-col sm:flex-row items-start sm:items-center gap-4"
                 >
                   <img
                     src={
@@ -750,6 +754,8 @@ export const Home: React.FC = () => {
                       selectedLookProduct.image
                     }
                     alt={selectedLookProduct.name}
+                    width={80}
+                    height={96}
                     className="w-20 h-24 rounded-xl object-cover bg-neutral-800 shrink-0 border border-white/10"
                   />
                   <div className="flex-1 min-w-0">
@@ -929,7 +935,7 @@ export const Home: React.FC = () => {
                 NBC Bakong Direct
               </h4>
               <p className="text-[11px] sm:text-xs text-gray-500 leading-relaxed line-clamp-3 sm:line-clamp-none">
-                Seamless dual-currency ($ USD &amp; ៛ KHR) EMVCo QR settlement
+                Direct dual-currency ($ USD &amp; ៛ KHR) EMVCo QR settlement
                 with real-time cryptographic verification and thermal receipts.
               </p>
             </div>
@@ -955,14 +961,14 @@ export const Home: React.FC = () => {
                 <Star className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <span className="text-lg sm:text-3xl font-black text-black block pt-1">
-                4.9 / 5.0 ★
+                30-Day Returns
               </span>
               <h4 className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-gray-900">
-                Patron Satisfaction
+                Client Support
               </h4>
               <p className="text-[11px] sm:text-xs text-gray-500 leading-relaxed line-clamp-3 sm:line-clamp-none">
-                Trusted by discerning collectors across Paris, Phnom Penh,
-                Tokyo, and New York with 24/7 private styling support.
+                Direct boutique exchange and order assistance via live tracking
+                and dedicated email support.
               </p>
             </div>
           </div>
@@ -1073,6 +1079,8 @@ export const Home: React.FC = () => {
                       <img
                         src={avatarUrl}
                         alt={authorName}
+                        width={40}
+                        height={40}
                         className="w-10 h-10 rounded-full object-cover border border-gray-200"
                       />
                     ) : (

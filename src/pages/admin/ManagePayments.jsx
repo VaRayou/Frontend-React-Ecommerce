@@ -600,7 +600,7 @@ export function ManagePayments() {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-gray-400">—</span>
+                          <span className="text-gray-400">-</span>
                         )}
                       </div>
 
@@ -748,7 +748,7 @@ export function ManagePayments() {
                               </button>
                             </div>
                           ) : (
-                            <span className="text-gray-400">—</span>
+                            <span className="text-gray-400">-</span>
                           )}
                         </td>
                         <td className="py-3.5 px-4 font-mono text-[11px] text-gray-700">

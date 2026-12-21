@@ -1,5 +1,5 @@
 /**
- * STEAV PARIS — HAUTE COUTURE TRANSACTIONAL CUSTOMER EMAIL SERVICE
+ * STEAV PARIS | HAUTE COUTURE TRANSACTIONAL CUSTOMER EMAIL SERVICE
  * Supports Resend, Brevo (Sendinblue), EmailJS, and Mailto Fallback.
  */
 
@@ -241,7 +241,7 @@ export const emailService = {
         : "https://youngsteav.site";
     const trackingLink = `${origin}/track?id=${encodeURIComponent(order.orderNumber)}`;
     const subject = encodeURIComponent(
-      `✦ Order Confirmation #${order.orderNumber} — STEAV PARIS`
+      `Order Confirmation #${order.orderNumber} | STEAV PARIS`
     );
     const body = encodeURIComponent(
       `Dear ${order.customerName},\n\n` +

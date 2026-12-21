@@ -41,7 +41,7 @@ export function Settings() {
 
   const storedBranding = useStoreSettings();
   const [storeSettings, setStoreSettings] = useState({
-    storeName: storedBranding.storeName || "STEAV PARIS — Flagship Studio",
+    storeName: storedBranding.storeName || "STEAV PARIS | Flagship Studio",
     storeEmail: storedBranding.storeEmail || "concierge@steav.com",
     storePhone: storedBranding.storePhone || "+855 96 835 0317",
     storeAddress: storedBranding.storeAddress || "Phnom Penh • Paris • Global Flagship",
@@ -332,7 +332,7 @@ export function Settings() {
         testing: false,
         detecting: false,
         botUsername: res.botUsername || "",
-        feedback: `Connected to @${res.botUsername} — Detected Chat ID: ${res.chatId} (${res.chatTitle})`,
+        feedback: `Connected to @${res.botUsername} (Chat ID: ${res.chatId}, ${res.chatTitle})`,
         isError: false,
       });
       showNotification(`Telegram Chat ID ${res.chatId} auto-detected & saved!`);
@@ -365,10 +365,10 @@ export function Settings() {
       `━━━━━━━━━━━━━━━━━━━━━━\n` +
       `You will receive instant notifications on every new customer order, POS counter sale, Low-Stock warning, and verified Bakong KHQR settlement.\n\n` +
       `<b>Interactive Commands:</b>\n` +
-      `• <code>/stats</code> — Live revenue &amp; order KPIs\n` +
-      `• <code>/orders</code> — Manage latest 5 orders\n` +
-      `• <code>/track ORDER_ID</code> — 5-stage live order tracker\n` +
-      `• <code>/lowstock</code> — Audit low-stock SKUs`;
+      `• <code>/stats</code>: Live revenue &amp; order KPIs\n` +
+      `• <code>/orders</code>: Manage latest 5 orders\n` +
+      `• <code>/track ORDER_ID</code>: 5-stage live order tracker\n` +
+      `• <code>/lowstock</code>: Audit low-stock SKUs`;
 
     await telegramService
       .enableInteractiveWebhook(storeSettings.telegramBotToken)
@@ -578,7 +578,7 @@ export function Settings() {
       if (res.success) {
         setEmailStatus({
           testing: false,
-          feedback: `✓ ${res.message}${res.details ? ` (${res.details})` : ""} — Check your inbox (or Spam/Promotions folder)!`,
+          feedback: `${res.message}${res.details ? ` (${res.details})` : ""}. Check your inbox (or Spam/Promotions folder).`,
           isError: false,
         });
         showNotification(`✓ Test email delivered to ${targetRecipient}!`);

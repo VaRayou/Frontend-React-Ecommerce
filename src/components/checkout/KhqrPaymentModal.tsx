@@ -81,7 +81,7 @@ export const KhqrPaymentModal: React.FC<KhqrPaymentModalProps> = ({
     return () => clearInterval(timer);
   }, [isOpen, khqrData]);
 
-  // Real-time automatic polling — verifies payment against NBC Bakong Open API
+  // Real-time automatic polling: verifies payment against NBC Bakong Open API
   useEffect(() => {
     if (!isOpen || !khqrData || isPaid || isExpired) {
       if (pollingRef.current) clearInterval(pollingRef.current);
@@ -126,7 +126,7 @@ export const KhqrPaymentModal: React.FC<KhqrPaymentModalProps> = ({
           );
         }
       } catch {
-        // Quiet polling error — keep polling
+        // Quiet polling error; keep polling
       }
     };
 
@@ -339,7 +339,7 @@ export const KhqrPaymentModal: React.FC<KhqrPaymentModalProps> = ({
               </button>
             </div>
           ) : (
-            /* ── ACTIVE QR CODE VIEW — WAITING FOR REAL BANK PAYMENT ── */
+            /* ACTIVE QR CODE VIEW: WAITING FOR REAL BANK PAYMENT */
             <>
               {/* Recipient Account & Amount Banner */}
               <div className="p-3 rounded-2xl bg-gradient-to-b from-gray-50 to-white border border-gray-100 space-y-1.5 shadow-2xs">

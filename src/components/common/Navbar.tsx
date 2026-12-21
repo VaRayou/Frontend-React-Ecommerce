@@ -142,7 +142,8 @@ export const Navbar: React.FC = () => {
           <button
             type="button"
             onClick={() => setCurrency(currency === "USD" ? "KHR" : "USD")}
-            className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black tracking-wider border border-gray-200 hover:border-black bg-gray-50/80 hover:bg-black hover:text-[#D6FF00] transition-all cursor-pointer shadow-2xs mr-0.5 sm:mr-1"
+            aria-label={`Switch currency (currently ${currency})`}
+            className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black tracking-wider border border-gray-200 hover:border-black bg-gray-50/80 hover:bg-black hover:text-[#D6FF00] transition-all cursor-pointer shadow-2xs mr-0.5 sm:mr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
             title="Switch Currency between USD ($) and Khmer Riel (៛)"
           >
             <span
@@ -171,8 +172,10 @@ export const Navbar: React.FC = () => {
 
           {/* Search Trigger */}
           <button
+            type="button"
             onClick={openSearchModal}
-            className="p-1.5 sm:p-2 text-black hover:bg-gray-100 rounded-full transition-colors relative"
+            aria-label="Search products"
+            className="p-1.5 sm:p-2 text-black hover:bg-gray-100 rounded-full transition-colors relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
             title="Search Products (Press ESC)"
           >
             <Search className="w-4 h-4 sm:w-5 sm:h-5 stroke-[1.8]" />
@@ -181,7 +184,8 @@ export const Navbar: React.FC = () => {
           {/* Wishlist Link */}
           <Link
             to="/wishlist"
-            className="p-1.5 sm:p-2 text-black hover:bg-gray-100 rounded-full transition-colors relative"
+            aria-label="Wishlist"
+            className="p-1.5 sm:p-2 text-black hover:bg-gray-100 rounded-full transition-colors relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
             title="Wishlist"
           >
             <Heart className="w-4 h-4 sm:w-5 sm:h-5 stroke-[1.8]" />
@@ -194,8 +198,10 @@ export const Navbar: React.FC = () => {
 
           {/* Cart Drawer Trigger */}
           <button
+            type="button"
             onClick={openCartDrawer}
-            className="p-1.5 sm:p-2 text-black hover:bg-gray-100 rounded-full transition-colors relative"
+            aria-label="Open shopping bag"
+            className="p-1.5 sm:p-2 text-black hover:bg-gray-100 rounded-full transition-colors relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
             title="Shopping Bag"
           >
             <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 stroke-[1.8]" />
@@ -209,8 +215,10 @@ export const Navbar: React.FC = () => {
           {/* User Profile Dropdown */}
           <div className="relative">
             <button
+              type="button"
               onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-              className="p-2 text-black hover:bg-gray-100 rounded-full transition-colors flex items-center gap-1.5"
+              aria-label="Account menu"
+              className="p-2 text-black hover:bg-gray-100 rounded-full transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
               title="Account"
             >
               {isAuthenticated && user?.avatar ? (

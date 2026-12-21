@@ -117,18 +117,18 @@ export const About: React.FC = () => {
           {[
             {
               icon: ShieldCheck,
-              title: "Certified Sourcing",
-              text: "100% of our wool fibers originate from ethically-certified family ranches with zero-mulesing guarantees, audited biannually in accordance with OEKO-TEX Standard 100.",
+              title: "Selected Materials",
+              text: "Every fabric and leather trim is inspected for weight, drape, and colorfastness before entering production so each garment holds its structure season after season.",
             },
             {
               icon: Award,
-              title: "Generational Ateliers",
-              text: "We partner exclusively with multi-generational master tailors and leather cobblers in Biella, Milan, and Porto, guaranteeing living wages and preserving ancient trades.",
+              title: "Small-Batch Tailoring",
+              text: "We produce focused capsule runs with structured seams, reinforced stitching, and consistent grading across sizes rather than high-volume seasonal overproduction.",
             },
             {
               icon: Globe,
-              title: "Circular Care",
-              text: "Every STEAV piece includes lifetime complimentary repairs at our Paris and New York studios. When garments reach their twilight, we repurpose fibers into new knits.",
+              title: "Direct Care & Support",
+              text: "Orders include clear garment care guidance, 30-day return eligibility, and direct customer support for sizing questions, exchanges, and order tracking.",
             },
           ].map((pillar, idx) => (
             <motion.div

@@ -104,22 +104,22 @@ const BADGE_OPTIONS = [
   },
   {
     value: "HOT",
-    label: "⚡ HOT",
+    label: "HOT",
     pill: "bg-[#D6FF00] text-black font-black hover:bg-[#c6ef00]",
   },
   {
     value: "NEW",
-    label: "✨ NEW",
+    label: "NEW",
     pill: "bg-black text-[#D6FF00] font-black hover:bg-neutral-800",
   },
   {
     value: "SALE",
-    label: "🏷️ SALE",
+    label: "SALE",
     pill: "bg-rose-500 text-white font-black hover:bg-rose-600",
   },
   {
     value: "LIMITED",
-    label: "👑 LIMITED",
+    label: "LIMITED",
     pill: "bg-amber-400 text-black font-black hover:bg-amber-500",
   },
   {
@@ -392,7 +392,7 @@ export function ManageProducts() {
           if (payload.eventType === "INSERT") {
             soundEffects.playOrderChime();
             showNotification(
-              `✨ New piece added to catalog: "${payload.new?.name || "Product"}"`,
+              `New piece added to catalog: "${payload.new?.name || "Product"}"`,
             );
           } else if (payload.eventType === "UPDATE") {
             const pName = payload.new?.name || "Product";
@@ -401,10 +401,10 @@ export function ManageProducts() {
               soundEffects.playOrderChime();
             }
             showNotification(
-              `📦 Inventory Synced: "${pName}" (${stock !== undefined ? stock + " units" : "Updated"})`,
+              `Inventory Synced: "${pName}" (${stock !== undefined ? stock + " units" : "Updated"})`,
             );
           } else if (payload.eventType === "DELETE") {
-            showNotification(`🗑 Product removed from cloud database`);
+            showNotification(`Product removed from cloud database`);
           }
           loadData(true);
         },
@@ -990,7 +990,7 @@ export function ManageProducts() {
 
             {waitlistCount > 0 && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">
-                <span>🔔 {waitlistCount} waiting for restock</span>
+                <span>{waitlistCount} waiting for restock</span>
               </span>
             )}
           </div>
@@ -1455,13 +1455,13 @@ export function ManageProducts() {
                     className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-black/15 font-semibold"
                   >
                     <option value="Active">
-                      🟢 Active (Visible &amp; In Stock)
+                      Active (Visible &amp; In Stock)
                     </option>
                     <option value="Out of Stock">
-                      🔴 Out of Stock (Sold Out)
+                      Out of Stock (Sold Out)
                     </option>
                     <option value="Inactive">
-                      ⚪ Inactive (Draft / Archived)
+                      Inactive (Draft / Archived)
                     </option>
                   </select>
                 </div>
@@ -1555,7 +1555,7 @@ export function ManageProducts() {
                       className="w-4 h-4 rounded text-black focus:ring-black accent-black"
                     />
                     <span className="text-xs font-bold text-gray-800">
-                      ✨ Home "New Arrivals" Section
+                      Home "New Arrivals" Section
                     </span>
                   </label>
 
@@ -1572,7 +1572,7 @@ export function ManageProducts() {
                       className="w-4 h-4 rounded text-black focus:ring-black accent-black"
                     />
                     <span className="text-xs font-bold text-gray-800">
-                      🔥 Best Seller Recommendation
+                      Best Seller Recommendation
                     </span>
                   </label>
                 </div>
@@ -2250,7 +2250,7 @@ export function ManageProducts() {
                       ) : Number(formData.stock) <= 3 ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/50 text-[10px] font-black text-amber-950">
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
-                          ⚡ Only {formData.stock} left in studio
+                          Only {formData.stock} left in studio
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">

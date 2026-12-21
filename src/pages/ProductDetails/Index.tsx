@@ -332,8 +332,8 @@ export const ProductDetails: React.FC = () => {
     if (!product) return;
     const url = window.location.href;
     const shareData = {
-      title: `${product.name} — STEAV PARIS`,
-      text: `Discover the ${product.name} (${formatPrice(product.price)}) from the STEAV PARIS Runway Collection.`,
+      title: `${product.name} | STEAV PARIS`,
+      text: `Shop the ${product.name} (${formatPrice(product.price)}) from the STEAV PARIS Runway Collection.`,
       url,
     };
 
@@ -362,7 +362,7 @@ export const ProductDetails: React.FC = () => {
   // Dynamic OpenGraph Metadata & Document Title
   useEffect(() => {
     if (!product) return;
-    document.title = `${product.name} — ${formatPrice(product.price)} | STEAV PARIS`;
+    document.title = `${product.name} (${formatPrice(product.price)}) | STEAV PARIS`;
 
     const setMeta = (property: string, content: string) => {
       let tag = document.querySelector(`meta[property='${property}']`);
@@ -387,7 +387,7 @@ export const ProductDetails: React.FC = () => {
     setMeta("product:price:currency", "USD");
 
     return () => {
-      document.title = "STEAV — Luxury Fashion & Modern Lifestyle";
+      document.title = "STEAV | Luxury Fashion & Modern Lifestyle";
     };
   }, [product, formatPrice]);
 
@@ -743,30 +743,29 @@ export const ProductDetails: React.FC = () => {
               <div className="mt-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-xs font-bold text-rose-600 shadow-2xs">
                 <span className="w-2 h-2 rounded-full bg-rose-500" />
                 <span>
-                  Out of Stock — Currently Unavailable in STEAV Vault
+                  Out of Stock: Currently Unavailable in STEAV Vault
                 </span>
               </div>
             ) : stockCount <= 3 ? (
               <div className="mt-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/50 text-xs font-black text-amber-950 shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
                 <span>
-                  ⚡ High Demand: Only {stockCount}{" "}
-                  {stockCount === 1 ? "piece" : "pieces"} left in studio — order
-                  soon
+                  Low Stock: Only {stockCount}{" "}
+                  {stockCount === 1 ? "piece" : "pieces"} left in studio
                 </span>
               </div>
             ) : stockCount <= 5 ? (
               <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-bold text-amber-700">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
                 <span>
-                  Limited Runway Edition — Only {stockCount} pieces available
+                  Limited Runway Edition: Only {stockCount} pieces available
                 </span>
               </div>
             ) : (
               <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-emerald-700">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 <span>
-                  In Stock ({stockCount} available) — Ships within 24 hours from
+                  In Stock ({stockCount} available), ships within 24 hours from
                   Flagship STEAV Studio
                 </span>
               </div>
@@ -946,7 +945,7 @@ export const ProductDetails: React.FC = () => {
             >
               <span>
                 {isOutOfStock
-                  ? "Sold Out — Temporarily Unavailable"
+                  ? "Sold Out: Temporarily Unavailable"
                   : "Instant Buy Now"}
               </span>
               {!isOutOfStock && (
@@ -959,7 +958,7 @@ export const ProductDetails: React.FC = () => {
               <div className="mt-3 p-4 rounded-2xl bg-neutral-950 text-white border border-neutral-800 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-black uppercase tracking-widest text-[#D6FF00]">
-                    🔔 Priority Restock Alert
+                    Priority Restock Alert
                   </span>
                   <span className="text-[10px] text-neutral-400 font-semibold">
                     Paris STEAV Vault
@@ -1091,7 +1090,7 @@ export const ProductDetails: React.FC = () => {
               <span>
                 {reviewsList.length > 0
                   ? `${(reviewsList.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / reviewsList.length).toFixed(1)} / 5.0 Rating across ${reviewsList.length} ${reviewsList.length === 1 ? "real review" : "real reviews"}`
-                  : "No reviews yet — Be the first to review this piece"}
+                  : "No reviews yet. Be the first to review this piece"}
               </span>
             </div>
           </div>

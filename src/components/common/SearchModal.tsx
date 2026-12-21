@@ -167,8 +167,9 @@ export const SearchModal: React.FC = () => {
                   }
                 }}
                 placeholder="Search live runway collections, dresses, coats, accessories..."
+                aria-label="Search products"
                 autoFocus
-                className="w-full text-base sm:text-lg font-medium text-black placeholder:text-gray-400 bg-transparent outline-none"
+                className="w-full text-base sm:text-lg font-medium text-black placeholder:text-gray-400 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-black/20 rounded-lg px-1"
               />
               {query && (
                 <button
@@ -182,7 +183,8 @@ export const SearchModal: React.FC = () => {
               <button
                 type="button"
                 onClick={closeSearchModal}
-                className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 hover:text-black transition-colors cursor-pointer"
+                aria-label="Close search"
+                className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 hover:text-black transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
               >
                 <X className="w-5 h-5" />
               </button>

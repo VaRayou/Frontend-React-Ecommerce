@@ -110,7 +110,8 @@ export const Footer: React.FC = () => {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email address..."
                     required
-                    className="flex-1 px-4 py-3 bg-white/5 border border-white/15 rounded-xl text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-[#D6FF00] transition-colors"
+                    aria-label="Email address for newsletter"
+                    className="flex-1 px-4 py-3 bg-white/5 border border-white/15 rounded-xl text-xs text-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6FF00] focus:border-[#D6FF00] transition-colors"
                   />
                   <button
                     type="submit"
@@ -173,27 +174,27 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5 text-gray-400">
               <li>
                 <Link to="/contact" className="hover:text-white transition-colors">
-                  Contact Client Support
+                  Contact Support
                 </Link>
               </li>
               <li>
-                <Link to="/orders" className="hover:text-white transition-colors">
+                <Link to="/track-order" className="hover:text-white transition-colors">
                   Track Your Order
                 </Link>
               </li>
               <li>
+                <Link to="/orders" className="hover:text-white transition-colors">
+                  Order History
+                </Link>
+              </li>
+              <li>
                 <Link to="/cart" className="hover:text-white transition-colors">
-                  Shipping & Customs
+                  Shopping Bag
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-white transition-colors">
-                  Returns & Exchanges
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" className="hover:text-white transition-colors">
-                  Book a Private Styling
+                <Link to="/wishlist" className="hover:text-white transition-colors">
+                  Saved Wishlist
                 </Link>
               </li>
             </ul>
@@ -207,27 +208,22 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5 text-gray-400">
               <li>
                 <Link to="/about" className="hover:text-white transition-colors">
-                  STEAV Manifesto
+                  About STEAV
                 </Link>
               </li>
               <li>
-                <Link to="/about" className="hover:text-white transition-colors">
-                  Italian Craftsmanship
+                <Link to="/categories" className="hover:text-white transition-colors">
+                  Browse Categories
                 </Link>
               </li>
               <li>
-                <Link to="/about" className="hover:text-white transition-colors">
-                  Sustainability Report 2026
+                <Link to="/shop" className="hover:text-white transition-colors">
+                  Full Catalog
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-white transition-colors">
-                  Flagship Boutiques
-                </Link>
-              </li>
-              <li>
-                <Link to="/about" className="hover:text-white transition-colors">
-                  Careers & Studio
+                <Link to="/login" className="hover:text-white transition-colors">
+                  Member Portal
                 </Link>
               </li>
             </ul>

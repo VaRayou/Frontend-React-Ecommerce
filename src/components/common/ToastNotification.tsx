@@ -17,7 +17,7 @@ export const ToastNotification: React.FC = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.94 }}
             transition={{ type: "spring", stiffness: 420, damping: 30, mass: 0.8 }}
-            className="pointer-events-auto bg-[#111111]/95 text-white p-3.5 rounded-2xl shadow-[0_18px_50px_-12px_rgba(0,0,0,0.45)] border border-white/10 flex items-center gap-3 backdrop-blur-xl"
+            className="pointer-events-auto bg-[#111111] text-white p-3.5 rounded-2xl shadow-[0_18px_50px_-12px_rgba(0,0,0,0.45)] border border-white/10 flex items-center gap-3"
           >
             {toast.image ? (
               <img
@@ -55,7 +55,8 @@ export const ToastNotification: React.FC = () => {
 
             <button
               onClick={() => removeToast(toast.id)}
-              className="text-white/40 hover:text-white transition-colors p-1"
+              aria-label="Dismiss notification"
+              className="text-white/40 hover:text-white transition-colors p-1 rounded focus-visible:outline-2 focus-visible:outline-white"
             >
               <X className="w-4 h-4" />
             </button>

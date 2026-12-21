@@ -132,7 +132,7 @@ export const Profile: React.FC = () => {
   // Dynamic VIP Tier Calculation based on live orders
   let vipTier = {
     name: "Classic Patron",
-    badge: "🏛️ Classic Member",
+    badge: "Classic Member",
     pill: "bg-white/20 text-white border border-white/20",
     color: "text-gray-300",
     discountPercent: 0,
@@ -145,7 +145,7 @@ export const Profile: React.FC = () => {
   if (totalLifetimeSpend >= 500) {
     vipTier = {
       name: "Diamond Patron",
-      badge: "💎 Diamond VIP Patron",
+      badge: "Diamond VIP Patron",
       pill: "bg-gradient-to-r from-[#D6FF00] to-emerald-400 text-black font-black",
       color: "text-[#D6FF00]",
       discountPercent: 20,
@@ -157,7 +157,7 @@ export const Profile: React.FC = () => {
   } else if (totalLifetimeSpend >= 250) {
     vipTier = {
       name: "Platinum Patron",
-      badge: "👑 Platinum VIP Patron",
+      badge: "Platinum VIP Patron",
       pill: "bg-[#D6FF00] text-black font-black",
       color: "text-[#D6FF00]",
       discountPercent: 15,
@@ -169,7 +169,7 @@ export const Profile: React.FC = () => {
   } else if (totalLifetimeSpend >= 100) {
     vipTier = {
       name: "Gold Patron",
-      badge: "⭐ Gold VIP Patron",
+      badge: "Gold VIP Patron",
       pill: "bg-amber-400 text-black font-black",
       color: "text-amber-400",
       discountPercent: 10,
@@ -181,7 +181,7 @@ export const Profile: React.FC = () => {
   } else if (totalLifetimeSpend >= 50) {
     vipTier = {
       name: "Silver Patron",
-      badge: "✨ Silver VIP Patron",
+      badge: "Silver VIP Patron",
       pill: "bg-slate-200 text-black font-bold",
       color: "text-slate-200",
       discountPercent: 5,
