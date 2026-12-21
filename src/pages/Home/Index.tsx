@@ -260,199 +260,117 @@ export const Home: React.FC = () => {
           <div className="absolute inset-0 z-0 bg-gradient-to-r from-black/90 via-black/65 to-black/35" />
           <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#090909] via-transparent to-black/35" />
 
-          {/* Main Hero Grid Container */}
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-6 sm:py-8">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-center">
-              {/* Left Column: Editorial Headline & CTAs (7 Cols) */}
-              <div className="md:col-span-7 text-left space-y-3">
-                <motion.div
-                  key={`content-${spotlightProduct?.id || spotlightIdx}`}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  className="space-y-2.5"
-                >
-                  {/* Top Pill */}
-                  <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-black/60 border border-white/20 text-[9px] font-black tracking-[0.16em] uppercase text-[#D6FF00]">
-                    <span>
-                      {spotlightProduct?.category
-                        ? `${spotlightProduct.category} COLLECTION • ${currentSlide.season}`
-                        : currentSlide.season}
-                    </span>
-                  </div>
+          {/* Main Hero Container: Full-bleed editorial layout */}
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-10 sm:py-14">
+            <div className="max-w-2xl text-left space-y-4">
+              <motion.div
+                key={`content-${spotlightProduct?.id || spotlightIdx}`}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-3"
+              >
+                {/* Season / Collection Caption */}
+                <p className="text-[10px] sm:text-[11px] font-bold tracking-[0.2em] uppercase text-[#D6FF00]">
+                  {spotlightProduct?.category
+                    ? `${spotlightProduct.category} • ${currentSlide.season}`
+                    : currentSlide.season}
+                </p>
 
-                  {/* Main Headline */}
-                  <h1 className="text-2xl sm:text-4xl lg:text-[2.65rem] font-black tracking-[-0.035em] uppercase leading-[1.02] text-white">
-                    {currentSlide.headlineTop} <br />
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D6FF00] via-white to-gray-400">
-                      {currentSlide.headlineAccent}
-                    </span>
-                  </h1>
-
-                  {/* Subtitle */}
-                  <p className="text-xs sm:text-sm text-gray-300 max-w-md font-light leading-relaxed line-clamp-2">
-                    {spotlightProduct?.description
-                      ? spotlightProduct.description
-                      : currentSlide.subtitle}
-                  </p>
-
-                  {/* Action CTAs */}
-                  <div className="pt-1 grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5">
-                    <Link
-                      to={
-                        spotlightProduct
-                          ? `/shop/${spotlightProduct.id}`
-                          : currentSlide.ctaPrimary.link
-                      }
-                      className="px-3.5 sm:px-5 py-2.5 rounded-full bg-[#D6FF00] hover:bg-[#c6ef00] text-black text-[10px] sm:text-[11px] font-black tracking-wider sm:tracking-widest uppercase transition-all shadow-[0_0_20px_rgba(214,255,0,0.25)] hover:scale-[1.02] active:scale-98 flex items-center justify-center gap-1.5 group truncate"
-                    >
-                      <span className="truncate">
-                        {spotlightProduct
-                          ? `Shop ${spotlightProduct.name}`
-                          : currentSlide.ctaPrimary.label}
-                      </span>
-                      <ArrowRight className="w-3.5 h-3.5 shrink-0 group-hover:translate-x-1 transition-transform" />
-                    </Link>
-
-                    <Link
-                      to="/shop"
-                      className="px-3.5 sm:px-5 py-2.5 rounded-full bg-black/50 hover:bg-black/70 text-white border border-white/25 text-[10px] sm:text-[11px] font-black tracking-wider sm:tracking-widest uppercase transition-all hover:scale-[1.02] flex items-center justify-center gap-1.5"
-                    >
-                      <span>Shop All</span>
-                    </Link>
-                  </div>
-                </motion.div>
-
-                {/* Synchronized Slide & Catalog Spotlight Controls */}
-                <div className="pt-1.5 flex items-center gap-2.5">
-                  <div className="flex items-center gap-1.5 flex-wrap max-w-xs">
-                    {productsList.slice(0, 8).map((p, idx) => (
-                      <button
-                        key={p.id || idx}
-                        type="button"
-                        onClick={() => setSpotlightIdx(idx)}
-                        aria-label={`Spotlight ${idx + 1}`}
-                        className={`h-1 rounded-full transition-all duration-300 cursor-pointer ${
-                          spotlightIdx % totalSpotlightCount === idx
-                            ? "w-5 bg-[#D6FF00]"
-                            : "w-1.5 bg-white/30 hover:bg-white/60"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-1 ml-1">
-                    <button
-                      type="button"
-                      onClick={handlePrevSpotlight}
-                      aria-label="Previous spotlight"
-                      className="w-6 h-6 rounded-full border border-white/20 bg-white/5 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
-                    >
-                      <ChevronLeft className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleNextSpotlight}
-                      aria-label="Next spotlight"
-                      className="w-6 h-6 rounded-full border border-white/20 bg-white/5 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
-                    >
-                      <ChevronRight className="w-3 h-3" />
-                    </button>
-                  </div>
-                  <span className="text-[9px] font-mono text-white/50 tracking-widest uppercase">
-                    0{(spotlightIdx % totalSpotlightCount) + 1} / 0
-                    {totalSpotlightCount}
+                {/* Main Headline */}
+                <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-black tracking-[-0.035em] uppercase leading-[1.0] text-white">
+                  {currentSlide.headlineTop} <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D6FF00] via-white to-gray-300">
+                    {currentSlide.headlineAccent}
                   </span>
-                </div>
-              </div>
+                </h1>
 
-              {/* Right Column: Compact Runway Piece Card (5 Cols) */}
-              {spotlightProduct && (
-                <div className="flex md:col-span-5 justify-center md:justify-end">
-                  <div className="w-full max-w-[270px] sm:max-w-[285px] rounded-2xl bg-[#111111]/90 border border-white/20 p-3 shadow-[0_16px_40px_rgba(0,0,0,0.55)]">
-                    <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-wider text-[#D6FF00] mb-2 px-0.5 whitespace-nowrap">
-                      <span className="flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#D6FF00] shrink-0" />
-                        Live Catalog Spotlight
-                      </span>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={handlePrevSpotlight}
-                          className="w-4.5 h-4.5 rounded-full bg-white/10 hover:bg-[#D6FF00] hover:text-black text-white flex items-center justify-center transition-colors cursor-pointer"
-                          title="Previous Product"
-                        >
-                          <ChevronLeft className="w-3 h-3" />
-                        </button>
-                        <span className="text-white/70 font-mono text-[9px] px-0.5">
-                          {(spotlightIdx % totalSpotlightCount) + 1}/
-                          {totalSpotlightCount}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleNextSpotlight}
-                          className="w-4.5 h-4.5 rounded-full bg-white/10 hover:bg-[#D6FF00] hover:text-black text-white flex items-center justify-center transition-colors cursor-pointer"
-                          title="Next Product"
-                        >
-                          <ChevronRight className="w-3 h-3" />
-                        </button>
-                      </div>
-                    </div>
+                {/* Subtitle */}
+                <p className="text-xs sm:text-sm text-gray-300 max-w-lg font-light leading-relaxed line-clamp-2">
+                  {spotlightProduct?.description
+                    ? spotlightProduct.description
+                    : currentSlide.subtitle}
+                </p>
 
-                    <Link
-                      to={`/shop/${spotlightProduct.id}`}
-                      className="block relative aspect-[4/4.1] rounded-xl overflow-hidden bg-gradient-to-b from-neutral-100 via-neutral-200 to-neutral-400 group"
+                {/* Action CTAs */}
+                <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                  <Link
+                    to={
+                      spotlightProduct
+                        ? `/shop/${spotlightProduct.id}`
+                        : currentSlide.ctaPrimary.link
+                    }
+                    className="px-5 sm:px-6 py-3 rounded-full bg-[#D6FF00] hover:bg-[#c6ef00] text-black text-[11px] font-black tracking-widest uppercase transition-colors flex items-center justify-center gap-2 group max-w-full"
+                  >
+                    <span className="truncate">
+                      {spotlightProduct
+                        ? `Shop ${spotlightProduct.name} · ${formatPrice(spotlightProduct.price)}`
+                        : currentSlide.ctaPrimary.label}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0 group-hover:translate-x-1 transition-transform" />
+                  </Link>
+
+                  <Link
+                    to="/shop"
+                    className="px-5 py-3 rounded-full bg-black/50 hover:bg-black/75 text-white border border-white/25 text-[11px] font-bold tracking-widest uppercase transition-colors flex items-center justify-center"
+                  >
+                    <span>Shop All</span>
+                  </Link>
+
+                  {spotlightProduct && (
+                    <button
+                      type="button"
+                      onClick={() => openQuickView(spotlightProduct)}
+                      aria-label={`Quick view ${spotlightProduct.name}`}
+                      className="p-3 rounded-full bg-black/50 hover:bg-white/20 text-white border border-white/20 transition-colors cursor-pointer"
+                      title="Quick View Featured Piece"
                     >
-                      <img
-                        key={spotlightProduct.id}
-                        src={
-                          spotlightProduct.images?.[0] || spotlightProduct.image
-                        }
-                        alt={spotlightProduct.name}
-                        width={400}
-                        height={410}
-                        className="w-full h-full object-contain object-center transition-transform duration-700 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                      <div className="absolute top-2.5 left-2.5">
-                        <span className="px-2 py-0.5 rounded-full bg-black/80 text-[#D6FF00] text-[8px] font-black uppercase tracking-wider border border-white/10">
-                          {spotlightProduct.category}
-                        </span>
-                      </div>
-                      <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between text-white gap-2">
-                        <div className="min-w-0">
-                          <h4 className="text-xs sm:text-sm font-black tracking-tight truncate">
-                            {spotlightProduct.name}
-                          </h4>
-                          <span className="text-[9px] text-emerald-400 font-semibold block">
-                            ● In Stock &amp; Ready to Ship
-                          </span>
-                        </div>
-                        <span className="px-2 py-0.5 rounded-md bg-[#D6FF00] text-black font-black text-[10px] shrink-0 shadow-md">
-                          {formatPrice(spotlightProduct.price)}
-                        </span>
-                      </div>
-                    </Link>
-
-                    <div className="mt-2.5 flex items-center gap-1.5">
-                      <Link
-                        to={`/shop/${spotlightProduct.id}`}
-                        className="flex-1 py-2 px-3 rounded-lg bg-white text-black hover:bg-[#D6FF00] text-[9px] font-black uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-1"
-                      >
-                        <span>Inspect Piece</span>
-                        <ArrowUpRight className="w-3 h-3" />
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => openQuickView(spotlightProduct)}
-                        className="p-2 rounded-lg bg-white/10 hover:bg-white/25 text-white border border-white/15 transition-colors cursor-pointer"
-                        title="Quick View"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
+                      <Eye className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
-              )}
+              </motion.div>
+
+              {/* Minimal Slide Controls */}
+              <div className="pt-3 flex items-center gap-2.5">
+                <div className="flex items-center gap-1.5 flex-wrap max-w-xs">
+                  {productsList.slice(0, 8).map((p, idx) => (
+                    <button
+                      key={p.id || idx}
+                      type="button"
+                      onClick={() => setSpotlightIdx(idx)}
+                      aria-label={`Spotlight ${idx + 1}`}
+                      className={`h-1 rounded-full transition-all duration-300 cursor-pointer ${
+                        spotlightIdx % totalSpotlightCount === idx
+                          ? "w-6 bg-[#D6FF00]"
+                          : "w-1.5 bg-white/30 hover:bg-white/60"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center gap-1 ml-1">
+                  <button
+                    type="button"
+                    onClick={handlePrevSpotlight}
+                    aria-label="Previous spotlight"
+                    className="w-7 h-7 rounded-full border border-white/20 bg-black/40 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextSpotlight}
+                    aria-label="Next spotlight"
+                    className="w-7 h-7 rounded-full border border-white/20 bg-black/40 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <span className="text-[10px] font-mono text-white/60 tracking-widest uppercase tabular-nums">
+                  0{(spotlightIdx % totalSpotlightCount) + 1} / 0
+                  {totalSpotlightCount}
+                </span>
+              </div>
             </div>
 
             {/* Bottom Luxury Guarantee Bar */}

@@ -1012,18 +1012,20 @@ export const ProductDetails: React.FC = () => {
           </div>
 
           {/* Editorial Accordion */}
-          <div className="space-y-2 text-xs">
+          <div className="divide-y divide-gray-200 border-y border-gray-200 text-xs">
             {/* Details & Composition */}
-            <div className="border border-gray-100 rounded-2xl overflow-hidden bg-white">
+            <div>
               <button
+                type="button"
+                aria-expanded={activeAccordion === "details"}
                 onClick={() =>
                   setActiveAccordion(
                     activeAccordion === "details" ? "" : "details",
                   )
                 }
-                className="w-full p-4 text-left font-bold uppercase tracking-wider text-black flex items-center justify-between"
+                className="w-full py-4 text-left font-bold uppercase tracking-wider text-black flex items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded"
               >
-                <span>Product Composition & Details</span>
+                <span>Product Composition &amp; Details</span>
                 <ChevronDown
                   className={`w-4 h-4 transition-transform ${
                     activeAccordion === "details" ? "rotate-180" : ""
@@ -1031,7 +1033,7 @@ export const ProductDetails: React.FC = () => {
                 />
               </button>
               {activeAccordion === "details" && (
-                <div className="px-4 pb-4 text-gray-600 space-y-2 border-t border-gray-50 pt-3">
+                <div className="pb-4 text-gray-600 space-y-2">
                   <p>
                     <strong>Primary Material:</strong> {product.material}
                   </p>
@@ -1045,8 +1047,10 @@ export const ProductDetails: React.FC = () => {
             </div>
 
             {/* Italian Craftsmanship */}
-            <div className="border border-gray-100 rounded-2xl overflow-hidden bg-white">
+            <div>
               <button
+                type="button"
+                aria-expanded={activeAccordion === "craft"}
                 onClick={() =>
                   setActiveAccordion(activeAccordion === "craft" ? "" : "craft")
                 }

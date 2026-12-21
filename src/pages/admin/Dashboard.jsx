@@ -298,8 +298,8 @@ function Dashboard() {
       {/* Page Header */}
       <div className="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs">
         <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#111111] border border-[#D6FF00]/40 flex items-center justify-center shadow-md shrink-0">
-            <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#D6FF00] animate-pulse" />
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#111111] border border-[#D6FF00]/40 flex items-center justify-center shadow-sm shrink-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#D6FF00]" />
           </div>
           <div className="min-w-0">
             <h1 className="text-lg sm:text-2xl font-black text-gray-950 tracking-tight truncate">
@@ -308,7 +308,7 @@ function Dashboard() {
             <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-gray-500 mt-0.5 truncate">
               <span className="font-bold text-gray-900">STEAV STUDIO</span>
               <span>/</span>
-              <span className="truncate">Controller Overview</span>
+              <span className="truncate">Operations Overview</span>
             </div>
           </div>
         </div>
@@ -331,45 +331,58 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Database & Controller Health Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#111111] via-[#16181d] to-[#111111] text-white p-3.5 sm:p-5 sm:px-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-3.5 md:gap-4 border border-white/10 shadow-md">
-        <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#D6FF00]/15 text-[#D6FF00] flex items-center justify-center shrink-0 border border-[#D6FF00]/25">
-            <Database className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold flex-wrap">
-              <span>Supabase Cloud PostgreSQL Active</span>
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-[#D6FF00] text-black text-[9px] sm:text-[10px] font-black uppercase tracking-wider">
-                SYNCED
-              </span>
-            </div>
-            <p className="text-[10px] sm:text-[11px] text-gray-400 mt-0.5 truncate">
-              Database:{" "}
-              <strong className="text-white">Supabase PostgreSQL</strong> •
-              Realtime WebSockets &amp; Storage
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between md:justify-end gap-4 sm:gap-6 text-xs w-full md:w-auto pt-2.5 md:pt-0 border-t border-white/10 md:border-0">
+      {/* Action-First Operational Triage Strip */}
+      <div className="rounded-xl bg-[#111111] text-white p-4 sm:px-6 grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 border border-white/10">
+        <Link
+          to="/admin/orders"
+          className="flex items-center justify-between gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+        >
           <div>
-            <span className="block text-[9px] sm:text-[10px] uppercase tracking-wider text-gray-400">
-              Backend State
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+              Orders to Fulfill
             </span>
-            <strong className="text-emerald-400 font-bold text-[11px] sm:text-xs">
-              ● Live / Cloud Synced
+            <strong className="text-lg font-black text-[#D6FF00] tabular-nums">
+              {stats.pendingOrders}
             </strong>
           </div>
-          <div className="text-right">
-            <span className="block text-[9px] sm:text-[10px] uppercase tracking-wider text-gray-400">
-              Frontend Runtime
+          <span className="text-[11px] font-semibold text-white/80 flex items-center gap-1">
+            Review <ArrowUpRight className="w-3.5 h-3.5" />
+          </span>
+        </Link>
+
+        <Link
+          to="/admin/payments"
+          className="flex items-center justify-between gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+        >
+          <div>
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+              Pending Settlement
             </span>
-            <strong className="text-[#D6FF00] font-bold text-[11px] sm:text-xs">
-              ● Vite React 19 Active
+            <strong className="text-lg font-black text-amber-400 tabular-nums">
+              ${Number(stats.pendingAmount || 0).toFixed(2)}
             </strong>
           </div>
-        </div>
+          <span className="text-[11px] font-semibold text-white/80 flex items-center gap-1">
+            Inspect <ArrowUpRight className="w-3.5 h-3.5" />
+          </span>
+        </Link>
+
+        <Link
+          to="/admin/products"
+          className="flex items-center justify-between gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+        >
+          <div>
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+              Low-Stock Alerts (&le; 5)
+            </span>
+            <strong className="text-lg font-black text-rose-400 tabular-nums">
+              {lowStockProducts.length}
+            </strong>
+          </div>
+          <span className="text-[11px] font-semibold text-white/80 flex items-center gap-1">
+            Restock <ArrowUpRight className="w-3.5 h-3.5" />
+          </span>
+        </Link>
       </div>
 
       {/* 5 KPI Statistics Cards Grid (2 Cols on Phones, 5 Cols on Desktop) */}
@@ -379,7 +392,7 @@ function Dashboard() {
           className="bg-white rounded-2xl border border-gray-200/80 p-3.5 sm:p-5 flex items-center justify-between gap-2 sm:gap-3 shadow-xs hover:shadow-md hover:border-gray-300 transition-all group"
         >
           <div className="min-w-0">
-            <div className="text-xl sm:text-2xl font-black text-gray-950 tracking-tight">
+            <div className="text-xl sm:text-2xl font-black text-gray-950 tracking-tight tabular-nums">
               {stats.products}
             </div>
             <div className="text-[11px] sm:text-xs font-semibold text-gray-500 mt-0.5 truncate">
@@ -460,7 +473,7 @@ function Dashboard() {
           className="col-span-2 sm:col-span-2 lg:col-span-1 bg-[#111111] text-white rounded-2xl border border-black p-4 sm:p-5 flex items-center justify-between gap-3 shadow-sm hover:shadow-md transition-all group"
         >
           <div className="min-w-0">
-            <div className="text-2xl sm:text-2xl font-black text-[#D6FF00] tracking-tight truncate">
+            <div className="text-2xl sm:text-2xl font-black text-[#D6FF00] tracking-tight truncate tabular-nums">
               ${Number(stats.revenue || 0).toFixed(2)}
             </div>
             <div className="text-[11px] sm:text-xs font-semibold text-gray-300 mt-0.5">

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Outlet, useLocation, NavLink } from "react-router-dom";
+import { Outlet, useLocation, NavLink, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUp, Home, ShoppingBag, Grid, Compass, User } from "lucide-react";
+import { ArrowUp, Home, ShoppingBag, Grid, Compass, User, Lock, ArrowLeft } from "lucide-react";
 import { AnnouncementBar } from "../components/common/AnnouncementBar";
 import { Navbar } from "../components/common/Navbar";
 import { Footer } from "../components/common/Footer";
@@ -25,6 +25,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const { openCartDrawer } = useUIStore();
   const { isAuthenticated } = useAuthStore();
   const cartCount = getItemCount();
+  const isCheckoutRoute = location.pathname.startsWith("/checkout");
 
   // Instant scroll to top on route change for snappy page transitions
   useEffect(() => {
@@ -59,8 +60,39 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         className="fixed top-0 left-0 right-0 h-[2.5px] bg-[#D6FF00] z-50 pointer-events-none shadow-[0_0_10px_#D6FF00]"
       />
 
-      <AnnouncementBar />
-      <Navbar />
+      {isCheckoutRoute ? (
+        <header className="sticky top-0 z-40 bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2 group">
+            <img
+              src="/navbar-logo.png?v=d6ff00"
+              alt="STEAV"
+              width={28}
+              height={28}
+              className="w-7 h-7 object-contain"
+            />
+            <span className="font-black tracking-[-0.04em] text-lg text-[#0A0A0A]">
+              STEAV
+            </span>
+          </Link>
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-700">
+            <Lock className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Secure Checkout</span>
+          </div>
+          <Link
+            to="/cart"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-black transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Return to Bag</span>
+            <span className="sm:hidden">Bag</span>
+          </Link>
+        </header>
+      ) : (
+        <>
+          <AnnouncementBar />
+          <Navbar />
+        </>
+      )}
 
       <main className="flex-1 overflow-x-hidden">
         {children ? (
@@ -81,13 +113,14 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         )}
       </main>
 
-      <Footer />
+      {!isCheckoutRoute && <Footer />}
 
       {/* Mobile Bottom App Navigation Bar (< md) */}
-      <nav
-        aria-label="Mobile Storefront Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
-      >
+      {!isCheckoutRoute && (
+        <nav
+          aria-label="Mobile Storefront Navigation"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
+        >
         <NavLink
           to="/"
           end
@@ -197,6 +230,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           )}
         </NavLink>
       </nav>
+      )}
 
       {/* Floating Back-to-Top Button */}
       <AnimatePresence>

@@ -54,7 +54,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
         ? product.images
         : [product.image || ""];
 
-    const handleQuickAdd = (e: React.MouseEvent) => {
+    const handleQuickAdd = (e: React.MouseEvent, chosenSize?: string) => {
       e.preventDefault();
       e.stopPropagation();
       if (!isAuthenticated) {
@@ -69,8 +69,13 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
         showToast(`"${product.name}" is out of stock`, "error");
         return;
       }
-      addToCart(product, 1, product.sizes[0], product.colors[selectedColor]);
-      showToast(`Added "${product.name}" to bag`, "success", images[0]);
+      const sizeToAdd = chosenSize || product.sizes[0];
+      addToCart(product, 1, sizeToAdd, product.colors[selectedColor]);
+      showToast(
+        `Added "${product.name}"${sizeToAdd ? ` (${sizeToAdd})` : ""} to bag`,
+        "success",
+        images[0],
+      );
       openCartDrawer();
     };
 
@@ -108,7 +113,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
           delay: Math.min((index % 4) * 0.045, 0.16),
           ease: [0.16, 1, 0.3, 1],
         }}
-        className="group relative flex flex-col bg-white p-2.5 sm:p-3 rounded-3xl border border-gray-200/70 hover:border-black/20 shadow-2xs hover:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)] hover:-translate-y-1.5 transition-all duration-300 transform-gpu"
+        className="group relative flex flex-col bg-white p-2 sm:p-2.5 rounded-xl border border-gray-200/70 hover:border-black/25 shadow-2xs hover:shadow-[0_14px_36px_-14px_rgba(0,0,0,0.12)] hover:-translate-y-1 transition-all duration-300 transform-gpu"
         onMouseEnter={() => {
           setIsHovered(true);
           prefetchProductDetails();
@@ -120,7 +125,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
         }}
       >
         {/* Image Container */}
-        <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#F1F1EF]">
+        <div className="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-[#F1F1EF]">
           <Link
             to={`/shop/${product.id}`}
             className="block w-full h-full relative"
@@ -200,8 +205,10 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
           {/* Wishlist Button */}
           <button
+            type="button"
             onClick={handleWishlistClick}
-            className={`absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer ${
+            aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+            className={`absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black ${
               isWishlisted
                 ? "bg-white text-rose-500 shadow-md scale-105"
                 : "bg-white/95 hover:bg-white text-gray-800 hover:text-black shadow-xs hover:scale-110"
@@ -242,29 +249,49 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             </button>
           </div>
 
-          {/* Desktop Floating Action Dock (Quick View & Quick Add on Hover) */}
-          <div className="hidden md:flex absolute inset-x-2.5 bottom-2.5 z-10 gap-1.5 opacity-0 translate-y-2.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-250 ease-out">
-            <button
-              onClick={handleQuickViewClick}
-              className="flex-1 py-2.5 px-3 bg-white hover:bg-gray-50 text-black text-[10px] font-extrabold tracking-widest uppercase rounded-xl shadow-lg transition-all flex items-center justify-center gap-1.5 hover:scale-[1.02] cursor-pointer"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Quick View</span>
-            </button>
+          {/* Desktop Quick-Size & Action Dock on Hover */}
+          <div className="hidden md:flex flex-col gap-1.5 absolute inset-x-2 bottom-2 z-10 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 ease-out">
+            {!isOutOfStock && product.sizes && product.sizes.length > 0 && (
+              <div className="flex items-center justify-center gap-1 p-1 rounded-lg bg-white/95 border border-black/10 shadow-md">
+                {product.sizes.slice(0, 5).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={(e) => handleQuickAdd(e, sz)}
+                    aria-label={`Quick add size ${sz}`}
+                    className="flex-1 py-1 px-1.5 rounded text-[10px] font-extrabold uppercase text-[#111111] hover:bg-[#111111] hover:text-[#D6FF00] transition-colors cursor-pointer"
+                  >
+                    {sz}
+                  </button>
+                ))}
+              </div>
+            )}
 
-            <button
-              type="button"
-              disabled={isOutOfStock}
-              onClick={handleQuickAdd}
-              className={`w-10 h-10 rounded-xl shadow-lg flex items-center justify-center shrink-0 transition-all cursor-pointer ${
-                isOutOfStock
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                  : "bg-[#111111] hover:bg-[#D6FF00] text-[#D6FF00] hover:text-black hover:scale-[1.06]"
-              }`}
-              title={isOutOfStock ? "Out of Stock" : "Quick Add to Bag"}
-            >
-              <ShoppingBag className="w-4 h-4" />
-            </button>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={handleQuickViewClick}
+                className="flex-1 py-2 px-3 bg-white hover:bg-gray-50 text-black text-[10px] font-extrabold tracking-widest uppercase rounded-lg shadow-md border border-black/10 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Quick View</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isOutOfStock}
+                onClick={(e) => handleQuickAdd(e)}
+                aria-label={isOutOfStock ? "Out of stock" : "Quick add to bag"}
+                className={`w-9 h-9 rounded-lg shadow-md flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                  isOutOfStock
+                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                    : "bg-[#111111] hover:bg-[#D6FF00] text-[#D6FF00] hover:text-black"
+                }`}
+                title={isOutOfStock ? "Out of Stock" : "Quick Add to Bag"}
+              >
+                <ShoppingBag className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -303,7 +330,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
           {/* Price & Stock Row */}
           <div className="flex items-center justify-between mt-0.5 sm:mt-1 pt-1 sm:pt-1.5 border-t border-gray-100 gap-1">
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 tabular-nums">
               <span className="font-black text-xs sm:text-sm text-black truncate">
                 {formatPrice(product.price)}
               </span>
