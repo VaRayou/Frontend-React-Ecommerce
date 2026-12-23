@@ -895,7 +895,7 @@ export const ProductDetails: React.FC = () => {
                 <ShoppingBag
                   className={`w-4 h-4 shrink-0 ${isOutOfStock ? "text-gray-400" : "text-[#D6FF00]"}`}
                 />
-                <span className="truncate">
+                <span className="whitespace-nowrap">
                   {isOutOfStock
                     ? "Out of Stock"
                     : `Add to Bag • ${formatPrice(product.price * Math.min(quantity, stockCount))}`}

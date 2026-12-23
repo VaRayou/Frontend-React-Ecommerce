@@ -5,7 +5,7 @@ import { SILK_EASE, SPRING_SNAPPY } from "../../utils/motionConfig";
 import { Filter, X, SlidersHorizontal, ArrowUpDown, RotateCcw, Check, Search } from "lucide-react";
 import { ProductGrid } from "../../components/product/ProductGrid";
 import { productService } from "../../services/productService";
-import { categoryService } from "../../services/categoryService";
+import { categoryService, countProductsInCategory } from "../../services/categoryService";
 import { useCurrencyStore } from "../../store/useCurrencyStore";
 import { Product } from "../../types";
 
@@ -450,7 +450,9 @@ export const Shop: React.FC = () => {
                   }`}
                 >
                   <span>{cat.name}</span>
-                  <span className="text-[11px] opacity-60">{cat.itemCount ?? cat.count ?? 0}</span>
+                  <span className="text-[11px] opacity-60 tabular-nums">
+                    {countProductsInCategory(productsList, cat)}
+                  </span>
                 </button>
               ))}
             </div>

@@ -51,6 +51,7 @@ const EVENT_TYPES = [
   "INVALID_WEBHOOK_SIGNATURE",
   "PAYMENT_AMOUNT_MISMATCH",
   "BLOCKED_IP_ATTEMPT",
+  "IP_AUTO_BLOCKED",
   "IP_BLOCKED",
   "IP_UNBLOCKED",
   "PRODUCT_PRICE_CHANGED",
@@ -1009,10 +1010,17 @@ function SecurityMonitor() {
                           )}
                         </span>
                       </td>
-                      <td className="py-3 px-4 max-w-[190px]">
+                      <td className="py-3 px-4 max-w-[210px]">
                         {locLabel ? (
                           <div className="min-w-0">
-                            <span className="font-semibold block truncate">{locLabel}</span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold truncate">{locLabel}</span>
+                              {geo?.isDatacenterOrVpn && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 text-[9px] font-bold uppercase shrink-0">
+                                  VPN/VPS
+                                </span>
+                              )}
+                            </div>
                             {(geo?.isp || geo?.asn) && (
                               <span className="text-[10px] opacity-60 block truncate">
                                 {[geo.isp, geo.asn].filter(Boolean).join(" · ")}
@@ -1162,13 +1170,24 @@ function SecurityMonitor() {
                 </div>
                 <div>
                   <span className="block text-[10px] uppercase tracking-wider opacity-55">
-                    ISP / Organization
+                    ISP / Network Type
                   </span>
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1.5 flex-wrap">
                     <Network className="w-3 h-3 opacity-60 shrink-0" />
                     <span className="truncate">
                       {selectedGeo?.isp || selectedGeo?.org || "Unavailable"}
                     </span>
+                    {selectedGeo?.networkType && selectedGeo.networkType !== "Unknown" && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                          selectedGeo.isDatacenterOrVpn
+                            ? "bg-amber-500/20 text-amber-300"
+                            : "bg-emerald-500/20 text-emerald-300"
+                        }`}
+                      >
+                        {selectedGeo.networkType}
+                      </span>
+                    )}
                   </span>
                 </div>
                 <div>

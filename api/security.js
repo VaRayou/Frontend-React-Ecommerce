@@ -185,6 +185,81 @@ function buildAttackTimeline(rows, days) {
 // In-memory brute-force tracking window
 const failedLoginMap = new Map();
 
+// In-memory repeat-scanner auto-block tracker (3+ traps/lockouts in 10m -> 24h auto-ban)
+const scannerStrikeMap = new Map();
+const AUTO_BLOCK_THRESHOLD = 3;
+const AUTO_BLOCK_WINDOW_MS = 10 * 60 * 1000;
+
+const DATACENTER_VPN_PATTERN =
+  /(datacamp|digitalocean|amazon|aws|google cloud|microsoft|azure|hetzner|ovh|linode|akamai|vultr|choopa|m247|nordvpn|expressvpn|mullvad|proton|surfshark|private internet|leaseweb|contabo|scaleway|oracle|alibaba|tencent|hosting|datacenter|data center|server|vps|cloud|vpn|proxy|tor exit)/i;
+
+function classifyNetworkType(isp, org) {
+  const combined = `${isp || ""} ${org || ""}`.trim();
+  if (!combined) return "Unknown";
+  return DATACENTER_VPN_PATTERN.test(combined) ? "VPN / Datacenter" : "Residential / ISP";
+}
+
+async function maybeAutoBlockAttacker(req, sourceIp, triggerReason) {
+  if (!sourceIp || isPrivateOrLoopbackIp(sourceIp) || !SUPABASE_SERVICE_ROLE_KEY) return false;
+  const now = Date.now();
+  const rec = scannerStrikeMap.get(sourceIp) || { count: 0, resetAt: now + AUTO_BLOCK_WINDOW_MS };
+  if (now > rec.resetAt) {
+    rec.count = 1;
+    rec.resetAt = now + AUTO_BLOCK_WINDOW_MS;
+  } else {
+    rec.count += 1;
+  }
+  scannerStrikeMap.set(sourceIp, rec);
+
+  if (rec.count < AUTO_BLOCK_THRESHOLD) return false;
+  scannerStrikeMap.delete(sourceIp);
+
+  const expiresAt = new Date(now + 24 * 3600000).toISOString();
+  const reason = `Auto-blocked 24h (${AUTO_BLOCK_THRESHOLD}+ ${triggerReason})`;
+  const cfRuleId = await pushCloudflareIpBlock(sourceIp, reason);
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/blocked_ips?on_conflict=ip`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify({
+        ip: sourceIp,
+        reason,
+        blocked_by: "auto-defense",
+        expires_at: expiresAt,
+        cloudflare_rule_id: cfRuleId,
+      }),
+    });
+    if (res.ok) {
+      invalidateBlockedIpCache();
+      await recordSecurityEvent({
+        req,
+        eventType: "IP_AUTO_BLOCKED",
+        severity: "HIGH",
+        endpoint: "/api/security",
+        details: {
+          blocked_ip: sourceIp,
+          reason,
+          expires_at: expiresAt,
+          cloudflare_synced: Boolean(cfRuleId),
+        },
+        detectionReason: reason,
+        actionTaken: cfRuleId ? "Auto-blocked 24h (DB + Cloudflare WAF)" : "Auto-blocked 24h (DB Denylist)",
+        notify: true,
+      });
+      return true;
+    }
+  } catch {
+    // non-fatal
+  }
+  return false;
+}
+
 // In-memory GeoIP cache (1h TTL per serverless instance)
 const geoIpCache = new Map();
 const GEO_CACHE_TTL_MS = 3600 * 1000;
@@ -247,14 +322,19 @@ async function resolveIpGeolocation(ip) {
     const data = await res.json().catch(() => null);
     if (!data || data.success === false) return null;
 
+    const isp = data.connection?.isp || null;
+    const org = data.connection?.org || null;
+    const networkType = classifyNetworkType(isp, org);
     const value = {
       country: data.country || null,
       countryCode: data.country_code || null,
       region: data.region || null,
       city: data.city || null,
-      isp: data.connection?.isp || null,
-      org: data.connection?.org || null,
+      isp,
+      org,
       asn: data.connection?.asn ? `AS${data.connection.asn}` : null,
+      networkType,
+      isDatacenterOrVpn: networkType === "VPN / Datacenter",
       timezone: data.timezone?.id || null,
       latitude: typeof data.latitude === "number" ? data.latitude : null,
       longitude: typeof data.longitude === "number" ? data.longitude : null,
@@ -374,6 +454,9 @@ export default async function handler(req, res) {
       notify: true,
     });
 
+    const trapIp = getTrustedSourceIp(req);
+    await maybeAutoBlockAttacker(req, trapIp, "sensitive-path scans");
+
     return res.status(404).json({ error: "Not found" });
   }
 
@@ -413,6 +496,10 @@ export default async function handler(req, res) {
         actionTaken: "Temporary 429 rate limit applied",
         notify: true,
       });
+
+      if (isAdminAttempt) {
+        await maybeAutoBlockAttacker(req, sourceIp, "admin brute-force attempts");
+      }
 
       return res.status(429).json({
         error: "Too many failed login attempts. Please wait a few minutes and try again.",

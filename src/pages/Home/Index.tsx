@@ -21,7 +21,6 @@ import { categoryService, countProductsInCategory } from "../../services/categor
 import { useCurrencyStore } from "../../store/useCurrencyStore";
 import { useUIStore } from "../../store/useUIStore";
 import { Product } from "../../types";
-import api from "../../services/api";
 
 const normalizeCatKey = (val: string) => {
   const s = String(val || "")
@@ -113,16 +112,12 @@ export const Home: React.FC = () => {
   useEffect(() => {
     const fetchHomeCatalog = async () => {
       try {
-        const [liveProds, liveCats, liveRevsRes] = await Promise.all([
+        const [liveProds, liveCats] = await Promise.all([
           productService.getProducts(),
           categoryService.getCategories(),
-          api.get("/reviews/").catch(() => ({ data: [] })),
         ]);
         if (Array.isArray(liveProds) && liveProds.length > 0) {
           setProductsList(liveProds as Product[]);
-        }
-        if (Array.isArray(liveRevsRes?.data)) {
-          setRealReviews(liveRevsRes.data);
         }
         if (Array.isArray(liveCats) && liveCats.length > 0) {
           setCategoriesList(

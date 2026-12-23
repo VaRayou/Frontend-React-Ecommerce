@@ -223,7 +223,7 @@ export const QuickViewModal: React.FC = () => {
                 {/* Right: Details & Selectors */}
                 <div className="p-6 md:p-8 flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
+                    <div className="flex items-center justify-between text-xs text-gray-500 mb-2 md:pr-10">
                       <span className="font-bold uppercase tracking-widest text-black">
                         {product.category}
                       </span>

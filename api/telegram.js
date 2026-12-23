@@ -137,13 +137,14 @@ async function tgApi(botToken, method, payload) {
 
 async function buildStatsMessage(sbHeaders) {
   const [ordersRes, productsRes, paymentsRes] = await Promise.all([
-    fetch(`${SUPABASE_URL}/rest/v1/orders?select=*&order=created_at.desc`, {
+    fetch(
+      `${SUPABASE_URL}/rest/v1/orders?select=id,order_number,total,order_status,payment_status,created_at&order=created_at.desc&limit=500`,
+      { headers: sbHeaders },
+    ),
+    fetch(`${SUPABASE_URL}/rest/v1/products?select=id,name,stock,price,status&limit=500`, {
       headers: sbHeaders,
     }),
-    fetch(`${SUPABASE_URL}/rest/v1/products?select=*`, {
-      headers: sbHeaders,
-    }),
-    fetch(`${SUPABASE_URL}/rest/v1/payments?select=*`, {
+    fetch(`${SUPABASE_URL}/rest/v1/payments?select=id,amount,status,created_at&limit=500`, {
       headers: sbHeaders,
     }),
   ]);
@@ -254,7 +255,7 @@ async function buildStatsMessage(sbHeaders) {
 
 async function buildOrdersMessage(sbHeaders) {
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/orders?select=*&order=created_at.desc&limit=5`,
+    `${SUPABASE_URL}/rest/v1/orders?select=id,order_number,customer_name,total,order_status,payment_status,payment_method,created_at&order=created_at.desc&limit=5`,
     { headers: sbHeaders },
   );
   const orders = res.ok ? await res.json() : [];
@@ -461,7 +462,7 @@ async function buildTrackOrderMessage(sbHeaders, rawQuery) {
 
 async function buildLowStockMessage(sbHeaders) {
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/products?select=*&order=stock.asc`,
+    `${SUPABASE_URL}/rest/v1/products?select=id,name,stock,price,category,status&order=stock.asc&limit=100`,
     { headers: sbHeaders },
   );
   const products = res.ok ? await res.json() : [];

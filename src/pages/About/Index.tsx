@@ -84,8 +84,10 @@ export const About: React.FC = () => {
             className="lg:col-span-6 relative aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl bg-gray-100"
           >
             <img
-              src="https://images.unsplash.com/photo-1544022613-e87ce7526edb?auto=format&fit=crop&w=1200&q=80"
+              src="https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=85"
               alt="STEAV Tailoring"
+              width={1200}
+              height={1500}
               className="w-full h-full object-cover hover:scale-105 transition-transform duration-700 ease-out"
             />
           </motion.div>
