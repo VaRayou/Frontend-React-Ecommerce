@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { SILK_EASE } from "../../utils/motionConfig";
 import {
   User,
   Package,
@@ -267,14 +268,14 @@ export const Profile: React.FC = () => {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.28, ease: SILK_EASE }}
       className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16"
     >
       {/* Header Profile Hero Card */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.35, ease: SILK_EASE }}
         className="p-6 sm:p-10 rounded-3xl bg-[#111111] text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-10 shadow-xl"
       >
         <div className="flex items-center gap-5">

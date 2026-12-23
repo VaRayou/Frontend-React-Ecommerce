@@ -1027,26 +1027,36 @@ export const ProductDetails: React.FC = () => {
               >
                 <span>Product Composition &amp; Details</span>
                 <ChevronDown
-                  className={`w-4 h-4 transition-transform ${
+                  className={`w-4 h-4 transition-transform duration-300 ${
                     activeAccordion === "details" ? "rotate-180" : ""
                   }`}
                 />
               </button>
-              {activeAccordion === "details" && (
-                <div className="pb-4 text-gray-600 space-y-2">
-                  <p>
-                    <strong>Primary Material:</strong> {product.material}
-                  </p>
-                  <ul className="list-disc pl-5 space-y-1 text-gray-500">
-                    {product.details.map((d, i) => (
-                      <li key={i}>{d}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              <AnimatePresence initial={false}>
+                {activeAccordion === "details" && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.28, ease: [0.19, 1, 0.22, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="pb-4 text-gray-600 space-y-2">
+                      <p>
+                        <strong>Primary Material:</strong> {product.material}
+                      </p>
+                      <ul className="list-disc pl-5 space-y-1 text-gray-500">
+                        {product.details.map((d, i) => (
+                          <li key={i}>{d}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            {/* Italian Craftsmanship */}
+            {/* Craftsmanship & Care */}
             <div>
               <button
                 type="button"
@@ -1054,22 +1064,32 @@ export const ProductDetails: React.FC = () => {
                 onClick={() =>
                   setActiveAccordion(activeAccordion === "craft" ? "" : "craft")
                 }
-                className="w-full p-4 text-left font-bold uppercase tracking-wider text-black flex items-center justify-between"
+                className="w-full py-4 text-left font-bold uppercase tracking-wider text-black flex items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded"
               >
-                <span>Italian Craftsmanship & Provenance</span>
+                <span>Craftsmanship &amp; Garment Care</span>
                 <ChevronDown
-                  className={`w-4 h-4 transition-transform ${
+                  className={`w-4 h-4 transition-transform duration-300 ${
                     activeAccordion === "craft" ? "rotate-180" : ""
                   }`}
                 />
               </button>
-              {activeAccordion === "craft" && (
-                <div className="px-4 pb-4 text-gray-600 space-y-2 border-t border-gray-50 pt-3 text-xs leading-relaxed">
-                  Every STEAV garment is shaped in family-owned workshops in
-                  Biella and Florence. All fabrics carry OEKO-TEX Standard 100
-                  non-toxic certifications and traceability back to source.
-                </div>
-              )}
+              <AnimatePresence initial={false}>
+                {activeAccordion === "craft" && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.28, ease: [0.19, 1, 0.22, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="pb-4 text-gray-600 space-y-2 text-xs leading-relaxed">
+                      Produced in focused capsule runs with reinforced seams and
+                      structured tailoring. Dry clean or gentle cold wash inside
+                      out to preserve fabric weight and finish.
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>

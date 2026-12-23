@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { SILK_EASE } from "../../utils/motionConfig";
 import { Heart, Trash2, ArrowRight, ShoppingBag } from "lucide-react";
 import { useWishlistStore } from "../../store/useWishlistStore";
 import { useCartStore } from "../../store/useCartStore";
@@ -38,7 +39,7 @@ export const Wishlist: React.FC = () => {
       <motion.div
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.28, ease: SILK_EASE }}
         className="max-w-4xl mx-auto px-4 py-24 text-center"
       >
         <div className="w-20 h-20 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto mb-6">
@@ -69,7 +70,7 @@ export const Wishlist: React.FC = () => {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.28, ease: SILK_EASE }}
       className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-16"
     >
       {/* Header */}
@@ -112,7 +113,7 @@ export const Wishlist: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.25, ease: SILK_EASE }}
             >
               <ProductCard product={product} index={idx} />
             </motion.div>

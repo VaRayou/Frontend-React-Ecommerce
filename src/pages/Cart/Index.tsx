@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { SILK_EASE } from "../../utils/motionConfig";
 import {
   Trash2,
   Plus,
@@ -70,7 +71,7 @@ export const Cart: React.FC = () => {
       <motion.div
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.28, ease: SILK_EASE }}
         className="max-w-4xl mx-auto px-4 py-20 text-center"
       >
         <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-6 text-gray-400">
@@ -101,7 +102,7 @@ export const Cart: React.FC = () => {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.28, ease: SILK_EASE }}
       className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-16"
     >
       {/* Page Title */}
@@ -163,7 +164,7 @@ export const Cart: React.FC = () => {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.25, ease: SILK_EASE }}
                 className="p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-gray-100 shadow-xs flex flex-col sm:flex-row gap-3.5 sm:gap-5 items-start sm:items-center hover:border-gray-200 transition-colors"
               >
               <div className="flex gap-3.5 sm:gap-5 items-center w-full sm:w-auto flex-1 min-w-0">
@@ -276,7 +277,7 @@ export const Cart: React.FC = () => {
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.32, delay: 0.08, ease: SILK_EASE }}
           className="lg:col-span-4 space-y-6"
         >
           <div className="p-6 sm:p-8 rounded-3xl bg-white border border-gray-100 shadow-xs space-y-6">

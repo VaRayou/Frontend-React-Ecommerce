@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { SILK_EASE } from "../../utils/motionConfig";
 import {
   Search,
   Package,
@@ -394,7 +395,7 @@ export const TrackOrder: React.FC = () => {
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.35, ease: SILK_EASE }}
             className="bg-white rounded-3xl border border-gray-200/80 shadow-xl overflow-hidden p-4 sm:p-8 lg:p-10 space-y-6 sm:space-y-8"
           >
             {/* Header Summary */}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { SILK_EASE } from "../../utils/motionConfig";
 import {
   Mail,
   Phone,
@@ -114,7 +115,7 @@ export const Contact: React.FC = () => {
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.35, ease: SILK_EASE }}
         className="text-center max-w-xl mx-auto space-y-2"
       >
         <span className="text-xs font-bold tracking-widest uppercase text-gray-400 block">
@@ -354,7 +355,7 @@ export const Contact: React.FC = () => {
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.25, ease: SILK_EASE }}
                     className="overflow-hidden"
                   >
                     <div className="px-5 pb-5 text-xs text-gray-600 font-light leading-relaxed border-t border-gray-50 pt-3">

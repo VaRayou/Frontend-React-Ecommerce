@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
+import { SILK_EASE, SPRING_SNAPPY } from "../../utils/motionConfig";
 import { Filter, X, SlidersHorizontal, ArrowUpDown, RotateCcw, Check, Search } from "lucide-react";
 import { ProductGrid } from "../../components/product/ProductGrid";
 import { productService } from "../../services/productService";
@@ -202,7 +203,12 @@ export const Shop: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-12">
       {/* Editorial Dark Obsidian Header Banner with Quick Category Pills */}
-      <div className="relative rounded-3xl overflow-hidden bg-[#111111] text-white p-5 sm:p-10 mb-5 sm:mb-8 shadow-xl border border-white/10">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.42, ease: SILK_EASE }}
+        className="relative rounded-3xl overflow-hidden bg-[#111111] text-white p-5 sm:p-10 mb-5 sm:mb-8 shadow-xl border border-white/10"
+      >
         <div
           className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full opacity-20 blur-3xl"
           style={{ background: "radial-gradient(circle, #D6FF00 0%, transparent 70%)" }}
@@ -254,7 +260,7 @@ export const Shop: React.FC = () => {
                   {isSelected && (
                     <motion.span
                       layoutId="shopQuickCatPill"
-                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                      transition={SPRING_SNAPPY}
                       className="absolute inset-0 rounded-xl bg-[#D6FF00] -z-10 shadow-sm"
                     />
                   )}
@@ -264,7 +270,7 @@ export const Shop: React.FC = () => {
             })}
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Top Controls Bar: Search, Mobile Filter Toggle, Sort Dropdown */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl bg-white border border-gray-100 shadow-xs mb-6 sm:mb-8">

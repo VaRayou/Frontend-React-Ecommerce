@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { SILK_EASE } from "../../utils/motionConfig";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { categoryService, countProductsInCategory } from "../../services/categoryService";
 import { productService } from "../../services/productService";
@@ -47,17 +48,12 @@ export const Categories: React.FC = () => {
   }, []);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.28, ease: "easeOut" }}
-      className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-16 space-y-8 sm:space-y-14"
-    >
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-16 space-y-8 sm:space-y-14">
       {/* Page Header */}
       <motion.div
-        initial={{ opacity: 0, y: 14 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.35, ease: SILK_EASE }}
         className="text-center max-w-2xl mx-auto space-y-2.5 sm:space-y-3"
       >
         <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-black text-[#D6FF00] text-[10px] font-black tracking-[0.2em] uppercase">
@@ -80,7 +76,7 @@ export const Categories: React.FC = () => {
               key={cat.id}
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.35, delay: idx * 0.06, ease: SILK_EASE }}
             >
               <Link
                 to={`/shop?category=${cat.slug}`}
@@ -128,7 +124,7 @@ export const Categories: React.FC = () => {
                 key={cat.id}
                 initial={{ opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.1 + idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.35, delay: 0.1 + idx * 0.05, ease: SILK_EASE }}
               >
                 <Link
                   to={`/shop?category=${cat.slug}`}
@@ -169,7 +165,7 @@ export const Categories: React.FC = () => {
           </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 };
 

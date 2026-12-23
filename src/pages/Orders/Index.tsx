@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { SILK_EASE } from "../../utils/motionConfig";
 import {
   Package,
   Clock,
@@ -141,7 +142,7 @@ export const Orders: React.FC = () => {
       <motion.div
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.28, ease: SILK_EASE }}
         className="max-w-md mx-auto px-4 py-24 text-center"
       >
         <Package className="w-12 h-12 mx-auto text-gray-300 mb-4" />
@@ -163,7 +164,7 @@ export const Orders: React.FC = () => {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.28, ease: SILK_EASE }}
       className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10"
     >
       {/* Header */}
@@ -191,7 +192,7 @@ export const Orders: React.FC = () => {
               key={order.id || order.orderNumber}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.32, delay: Math.min(orderIdx * 0.05, 0.2), ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.32, delay: Math.min(orderIdx * 0.05, 0.2), ease: SILK_EASE }}
               className="p-4 sm:p-8 rounded-2xl sm:rounded-3xl bg-white border border-gray-100 shadow-xs space-y-4 sm:space-y-5 hover:border-gray-200 transition-colors"
             >
               {/* Order Top Bar */}

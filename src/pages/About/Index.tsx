@@ -1,22 +1,18 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { SILK_EASE, VIEWPORT_ONCE } from "../../utils/motionConfig";
 import { ShieldCheck, Globe, Award, ArrowRight } from "lucide-react";
 
 export const About: React.FC = () => {
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.3 }}
-      className="space-y-20 sm:space-y-28 pb-20"
-    >
+    <div className="space-y-20 sm:space-y-28 pb-20">
       {/* Hero Header */}
       <section className="relative min-h-[60vh] flex items-center justify-center overflow-hidden bg-black text-white">
         <motion.img
           initial={{ scale: 1.08, opacity: 0.3 }}
           animate={{ scale: 1, opacity: 0.5 }}
-          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 1, ease: SILK_EASE }}
           src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=2000&q=80"
           alt="STEAV Paris Studio"
           className="absolute inset-0 w-full h-full object-cover"
@@ -26,7 +22,7 @@ export const About: React.FC = () => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.45, ease: SILK_EASE }}
           className="relative z-10 max-w-4xl mx-auto px-4 text-center space-y-4"
         >
           <span className="px-3.5 py-1 rounded-full bg-[#D6FF00] text-black font-black text-xs uppercase tracking-widest inline-block shadow-sm">
@@ -49,8 +45,8 @@ export const About: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            viewport={VIEWPORT_ONCE}
+            transition={{ duration: 0.45, ease: SILK_EASE }}
             className="lg:col-span-6 space-y-6"
           >
             <span className="text-xs font-bold tracking-widest uppercase text-gray-400 block">
@@ -83,8 +79,8 @@ export const About: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            viewport={VIEWPORT_ONCE}
+            transition={{ duration: 0.45, ease: SILK_EASE }}
             className="lg:col-span-6 relative aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl bg-gray-100"
           >
             <img
@@ -101,8 +97,8 @@ export const About: React.FC = () => {
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          viewport={VIEWPORT_ONCE}
+          transition={{ duration: 0.35, ease: SILK_EASE }}
           className="text-center max-w-xl mx-auto mb-14"
         >
           <span className="text-xs font-bold tracking-widest uppercase text-gray-400 block mb-1">
@@ -135,8 +131,8 @@ export const About: React.FC = () => {
               key={pillar.title}
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.35, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+              viewport={VIEWPORT_ONCE}
+              transition={{ duration: 0.35, delay: idx * 0.08, ease: SILK_EASE }}
               className="p-8 rounded-3xl bg-white border border-gray-100 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 space-y-4"
             >
               <div className="w-12 h-12 rounded-2xl bg-black text-[#D6FF00] flex items-center justify-center font-bold">
@@ -150,7 +146,7 @@ export const About: React.FC = () => {
           ))}
         </div>
       </section>
-    </motion.div>
+    </div>
   );
 };
 
