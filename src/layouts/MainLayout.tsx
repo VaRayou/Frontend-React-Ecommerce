@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Outlet, useLocation, NavLink, Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
 import { ArrowUp, Home, ShoppingBag, Grid, Compass, User, Lock, ArrowLeft } from "lucide-react";
+import { PAGE_VARIANTS } from "../utils/motionConfig";
 import { AnnouncementBar } from "../components/common/AnnouncementBar";
 import { Navbar } from "../components/common/Navbar";
 import { Footer } from "../components/common/Footer";
@@ -26,6 +27,12 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const { isAuthenticated } = useAuthStore();
   const cartCount = getItemCount();
   const isCheckoutRoute = location.pathname.startsWith("/checkout");
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 240,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   // Instant scroll to top on route change for snappy page transitions
   useEffect(() => {
@@ -47,17 +54,10 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F6F4] text-[#111111] selection:bg-[#D6FF00] selection:text-black pb-16 md:pb-0">
-      {/* Instant Top Route Progress Bar on Navigation */}
+      {/* Smooth Live Scroll Progress Hairline */}
       <motion.div
-        key={`progress-${location.pathname}`}
-        initial={{ scaleX: 0, opacity: 1 }}
-        animate={{ scaleX: 1, opacity: 0 }}
-        transition={{
-          scaleX: { duration: 0.3, ease: [0.16, 1, 0.3, 1] },
-          opacity: { duration: 0.2, delay: 0.25 },
-        }}
-        style={{ transformOrigin: "0% 50%" }}
-        className="fixed top-0 left-0 right-0 h-[2.5px] bg-[#D6FF00] z-50 pointer-events-none shadow-[0_0_10px_#D6FF00]"
+        style={{ scaleX, transformOrigin: "0% 50%" }}
+        className="fixed top-0 left-0 right-0 h-[2px] bg-[#D6FF00] z-50 pointer-events-none"
       />
 
       {isCheckoutRoute ? (
@@ -100,12 +100,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         ) : (
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.28,
-              ease: [0.22, 1, 0.36, 1],
-            }}
+            variants={PAGE_VARIANTS}
+            initial="initial"
+            animate="animate"
             className="will-change-transform"
           >
             <Outlet />

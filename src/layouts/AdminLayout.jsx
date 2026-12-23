@@ -1,5 +1,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { Outlet, Navigate, useLocation, Link, NavLink } from "react-router-dom";
+import { motion } from "framer-motion";
+import { ADMIN_PAGE_VARIANTS } from "../utils/motionConfig";
 import {
   ShieldAlert,
   ArrowLeft,
@@ -220,12 +222,15 @@ function AdminLayout() {
                 </div>
               }
             >
-              <div
+              <motion.div
                 key={location.pathname}
-                className="animate-in fade-in duration-150"
+                variants={ADMIN_PAGE_VARIANTS}
+                initial="initial"
+                animate="animate"
+                className="will-change-transform"
               >
                 <Outlet />
-              </div>
+              </motion.div>
             </Suspense>
           ) : (
             <div

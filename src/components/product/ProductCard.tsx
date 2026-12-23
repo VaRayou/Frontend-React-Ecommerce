@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Heart, Eye, ShoppingBag } from "lucide-react";
+import { SILK_EASE } from "../../utils/motionConfig";
 import { Product } from "../../types";
 import { useCartStore } from "../../store/useCartStore";
 import { useWishlistStore } from "../../store/useWishlistStore";
@@ -105,13 +106,13 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
     return (
       <motion.div
-        initial={{ opacity: 0, y: 18 }}
+        initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-30px" }}
+        viewport={{ once: true, amount: 0.1 }}
         transition={{
-          duration: 0.34,
-          delay: Math.min((index % 4) * 0.045, 0.16),
-          ease: [0.16, 1, 0.3, 1],
+          duration: 0.42,
+          delay: Math.min((index % 4) * 0.05, 0.18),
+          ease: SILK_EASE,
         }}
         className="group relative flex flex-col bg-white p-2 sm:p-2.5 rounded-xl border border-gray-200/70 hover:border-black/25 shadow-2xs hover:shadow-[0_14px_36px_-14px_rgba(0,0,0,0.12)] hover:-translate-y-1 transition-all duration-300 transform-gpu"
         onMouseEnter={() => {
@@ -132,7 +133,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
           >
             <img
               src={imageOptimizer.getOptimizedUrl(
-                images[displayImgIndex] || images[0],
+                images[activeImgIdx] || images[0],
                 500,
               )}
               alt={product.name}
@@ -144,8 +145,20 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   target.src = DEFAULT_FALLBACK_IMAGE;
                 }
               }}
-              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-106 transform-gpu"
+              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 transform-gpu"
             />
+            {images.length > 1 && activeImgIdx === 0 && (
+              <img
+                src={imageOptimizer.getOptimizedUrl(images[1], 500)}
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ease-out transform-gpu pointer-events-none ${
+                  isHovered ? "opacity-100 scale-105" : "opacity-0 scale-100"
+                }`}
+              />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
           </Link>
 

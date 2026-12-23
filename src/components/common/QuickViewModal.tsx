@@ -103,6 +103,7 @@ export const QuickViewModal: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
             onClick={closeQuickView}
             className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md"
           />
@@ -112,10 +113,10 @@ export const QuickViewModal: React.FC = () => {
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2.5 sm:p-4 pb-20 sm:pb-4"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 20 }}
+              initial={{ opacity: 0, scale: 0.97, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 20 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              exit={{ opacity: 0, scale: 0.98, y: 12 }}
+              transition={{ duration: 0.3, ease: [0.19, 1, 0.22, 1] }}
               onClick={(e) => e.stopPropagation()}
               className="relative w-full max-w-4xl max-h-[85vh] sm:max-h-[90vh] bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 flex flex-col"
             >
