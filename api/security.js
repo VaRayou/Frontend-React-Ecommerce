@@ -1,4 +1,9 @@
-import { getTrustedSourceIp, recordSecurityEvent } from "./_lib/securityMonitor.js";
+import {
+  getTrustedSourceIp,
+  recordSecurityEvent,
+  enforceIpBlock,
+  invalidateBlockedIpCache,
+} from "./_lib/securityMonitor.js";
 
 export const config = {
   regions: ["sin1"],
@@ -65,6 +70,116 @@ function checkIsAdmin(user) {
     role.includes("super") ||
     ADMIN_EMAILS.has(email)
   );
+}
+
+async function verifyAdminBearer(req) {
+  const authHeader = String(req.headers.authorization || "");
+  const jwt = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!jwt) return { ok: false, status: 401, user: null };
+
+  let authUser = null;
+  try {
+    const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${jwt}` },
+    });
+    if (userRes.ok) authUser = await userRes.json();
+  } catch {
+    authUser = null;
+  }
+
+  if (!authUser || !checkIsAdmin(authUser)) {
+    return { ok: false, status: 403, user: authUser };
+  }
+  return { ok: true, status: 200, user: authUser };
+}
+
+async function pushCloudflareIpBlock(ip, reason) {
+  const cfToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
+  const cfZone = (process.env.CLOUDFLARE_ZONE_ID || "").trim();
+  if (!cfToken || !cfZone) return null;
+  try {
+    const res = await fetch(
+      `https://api.cloudflare.com/client/v4/zones/${encodeURIComponent(cfZone)}/firewall/access_rules/rules`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${cfToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          mode: "block",
+          configuration: { target: ip.includes(":") ? "ip6" : "ip", value: ip },
+          notes: `STEAV Security Monitor: ${String(reason || "Blocked").slice(0, 120)}`,
+        }),
+      }
+    );
+    const data = await res.json().catch(() => null);
+    return res.ok && data?.result?.id ? String(data.result.id) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function deleteCloudflareIpBlock(ruleId) {
+  const cfToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
+  const cfZone = (process.env.CLOUDFLARE_ZONE_ID || "").trim();
+  if (!cfToken || !cfZone || !ruleId) return false;
+  try {
+    const res = await fetch(
+      `https://api.cloudflare.com/client/v4/zones/${encodeURIComponent(cfZone)}/firewall/access_rules/rules/${encodeURIComponent(ruleId)}`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${cfToken}` },
+      }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+function buildAttackTimeline(rows, days) {
+  const buckets = new Map();
+  const now = Date.now();
+  const isHourly = days <= 1;
+
+  if (isHourly) {
+    for (let i = 23; i >= 0; i--) {
+      const d = new Date(now - i * 3600000);
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}T${String(d.getUTCHours()).padStart(2, "0")}`;
+      const label = `${String(d.getUTCHours()).padStart(2, "0")}:00`;
+      buckets.set(key, { key, label, high: 0, other: 0, total: 0 });
+    }
+  } else {
+    const numDays = Math.min(30, Math.max(7, days));
+    for (let i = numDays - 1; i >= 0; i--) {
+      const d = new Date(now - i * 86400000);
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+      const label = `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+      buckets.set(key, { key, label, high: 0, other: 0, total: 0 });
+    }
+  }
+
+  if (Array.isArray(rows)) {
+    for (const r of rows) {
+      if (!r?.created_at) continue;
+      const d = new Date(r.created_at);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = isHourly
+        ? `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}T${String(d.getUTCHours()).padStart(2, "0")}`
+        : `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+      const b = buckets.get(key);
+      if (!b) continue;
+      if (r.severity === "CRITICAL" || r.severity === "HIGH") {
+        b.high += 1;
+      } else {
+        b.other += 1;
+      }
+      b.total += 1;
+    }
+  }
+
+  return Array.from(buckets.values());
 }
 
 // In-memory brute-force tracking window
@@ -262,6 +377,7 @@ export default async function handler(req, res) {
   // 2. RATE-LIMITED LOGIN PROXY (Preserves Supabase Auth, detects brute force)
   // -----------------------------------------------------------------
   if (req.method === "POST" && action === "login_proxy") {
+    if (await enforceIpBlock(req, res, "/api/security?action=login_proxy")) return;
     const email = String(body.email || "").trim().toLowerCase().slice(0, 150);
     const password = String(body.password || "");
     const isAdminAttempt = Boolean(body.isAdminAttempt);
@@ -353,6 +469,220 @@ export default async function handler(req, res) {
     } catch {
       return res.status(502).json({
         error: "Unable to reach authentication service.",
+      });
+    }
+  }
+
+  // -----------------------------------------------------------------
+  // 2A. ADMIN SECURITY ACTIONS: BLOCK IP, UNBLOCK IP, TRIAGE EVENT
+  // -----------------------------------------------------------------
+  if (
+    req.method === "POST" &&
+    (action === "block_ip" || action === "unblock_ip" || action === "triage_event")
+  ) {
+    const auth = await verifyAdminBearer(req);
+    if (!auth.ok) {
+      await recordSecurityEvent({
+        req,
+        eventType: "UNAUTHORIZED_ADMIN_ACCESS",
+        severity: auth.status === 403 ? "CRITICAL" : "HIGH",
+        endpoint: `/api/security?action=${action}`,
+        userId: auth.user?.id || null,
+        details: { actor_email: auth.user?.email || "anonymous", action },
+        detectionReason: `Unauthorized attempt to invoke security action: ${action}`,
+        actionTaken: `Rejected (${auth.status})`,
+        notify: true,
+      });
+      return res.status(auth.status).json({
+        success: false,
+        error: auth.status === 401 ? "Unauthorized." : "Forbidden: Security admin access required.",
+      });
+    }
+
+    if (!SUPABASE_SERVICE_ROLE_KEY) {
+      return res.status(503).json({
+        success: false,
+        error: "SUPABASE_SERVICE_ROLE_KEY not configured on server.",
+      });
+    }
+
+    const sbHeaders = {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    };
+
+    if (action === "block_ip") {
+      const targetIp = String(body.ip || "").trim();
+      if (!/^[a-fA-F0-9:.]{3,45}$/.test(targetIp)) {
+        return res.status(400).json({ success: false, error: "Invalid IP address." });
+      }
+      const callerIp = getTrustedSourceIp(req);
+      if (callerIp && callerIp === targetIp) {
+        return res.status(400).json({
+          success: false,
+          error: "Cannot block your own active admin IP address.",
+        });
+      }
+
+      const reason = String(body.reason || "Blocked from Admin Security Monitor").trim().slice(0, 200);
+      const durationHours = body.durationHours ? Number(body.durationHours) : null;
+      const expiresAt =
+        durationHours && Number.isFinite(durationHours) && durationHours > 0
+          ? new Date(Date.now() + durationHours * 3600000).toISOString()
+          : null;
+
+      const cloudflareRuleId = await pushCloudflareIpBlock(targetIp, reason);
+
+      const upsertRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/blocked_ips?on_conflict=ip`,
+        {
+          method: "POST",
+          headers: {
+            ...sbHeaders,
+            Prefer: "resolution=merge-duplicates,return=representation",
+          },
+          body: JSON.stringify({
+            ip: targetIp,
+            reason,
+            blocked_by: auth.user.email || auth.user.id,
+            expires_at: expiresAt,
+            cloudflare_rule_id: cloudflareRuleId,
+          }),
+        }
+      );
+
+      if (!upsertRes.ok) {
+        const errText = await upsertRes.text().catch(() => "");
+        if (upsertRes.status === 404 || errText.includes("does not exist")) {
+          return res.status(400).json({
+            success: false,
+            migrationRequired: true,
+            error: "Run frontend/supabase_security_v2.sql in Supabase SQL Editor to enable persistent IP blocking.",
+          });
+        }
+        return res.status(502).json({ success: false, error: "Failed to save blocked IP." });
+      }
+
+      invalidateBlockedIpCache();
+      await recordSecurityEvent({
+        req,
+        eventType: "IP_BLOCKED",
+        severity: "INFO",
+        endpoint: "/api/security?action=block_ip",
+        userId: auth.user.id,
+        details: {
+          blocked_ip: targetIp,
+          reason,
+          expires_at: expiresAt || "permanent",
+          cloudflare_synced: Boolean(cloudflareRuleId),
+        },
+        detectionReason: `Admin ${auth.user.email} blocked IP ${targetIp}`,
+        actionTaken: cloudflareRuleId ? "Blocked in DB + Cloudflare WAF" : "Blocked in DB denylist",
+        notify: false,
+      });
+
+      return res.status(200).json({
+        success: true,
+        ip: targetIp,
+        expiresAt,
+        cloudflareSynced: Boolean(cloudflareRuleId),
+      });
+    }
+
+    if (action === "unblock_ip") {
+      const targetIp = String(body.ip || "").trim();
+      if (!/^[a-fA-F0-9:.]{3,45}$/.test(targetIp)) {
+        return res.status(400).json({ success: false, error: "Invalid IP address." });
+      }
+
+      // Check if Cloudflare rule ID exists first
+      let cfRuleId = null;
+      try {
+        const existingRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/blocked_ips?ip=eq.${encodeURIComponent(targetIp)}&select=cloudflare_rule_id`,
+          { headers: sbHeaders }
+        );
+        const rows = existingRes.ok ? await existingRes.json() : [];
+        cfRuleId = rows?.[0]?.cloudflare_rule_id || null;
+      } catch {
+        // non-fatal
+      }
+
+      const delRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/blocked_ips?ip=eq.${encodeURIComponent(targetIp)}`,
+        { method: "DELETE", headers: sbHeaders }
+      );
+      if (!delRes.ok) {
+        return res.status(502).json({ success: false, error: "Failed to unblock IP." });
+      }
+
+      if (cfRuleId) {
+        await deleteCloudflareIpBlock(cfRuleId);
+      }
+      invalidateBlockedIpCache();
+
+      await recordSecurityEvent({
+        req,
+        eventType: "IP_UNBLOCKED",
+        severity: "INFO",
+        endpoint: "/api/security?action=unblock_ip",
+        userId: auth.user.id,
+        details: { unblocked_ip: targetIp },
+        detectionReason: `Admin ${auth.user.email} removed IP ${targetIp} from denylist`,
+        actionTaken: "Unblocked",
+        notify: false,
+      });
+
+      return res.status(200).json({ success: true, ip: targetIp });
+    }
+
+    if (action === "triage_event") {
+      const eventId = String(body.eventId || "").trim();
+      const status = String(body.triageStatus || "").trim().toUpperCase();
+      const note = String(body.triageNote || "").trim().slice(0, 400);
+      const validStatuses = new Set(["OPEN", "INVESTIGATING", "RESOLVED", "FALSE_POSITIVE"]);
+
+      if (!eventId || !validStatuses.has(status)) {
+        return res.status(400).json({
+          success: false,
+          error: "Valid eventId and triageStatus (OPEN, INVESTIGATING, RESOLVED, FALSE_POSITIVE) are required.",
+        });
+      }
+
+      const patchRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/security_events?id=eq.${encodeURIComponent(eventId)}`,
+        {
+          method: "PATCH",
+          headers: sbHeaders,
+          body: JSON.stringify({
+            triage_status: status,
+            triage_note: note || null,
+            triaged_by: auth.user.email || auth.user.id,
+            triaged_at: new Date().toISOString(),
+          }),
+        }
+      );
+
+      if (!patchRes.ok) {
+        const errText = await patchRes.text().catch(() => "");
+        if (errText.includes("triage_status") || errText.includes("does not exist")) {
+          return res.status(400).json({
+            success: false,
+            migrationRequired: true,
+            error: "Run frontend/supabase_security_v2.sql in Supabase SQL Editor to enable incident triage columns.",
+          });
+        }
+        return res.status(502).json({ success: false, error: "Failed to update incident triage status." });
+      }
+
+      return res.status(200).json({
+        success: true,
+        eventId,
+        triageStatus: status,
+        triageNote: note || null,
+        triagedBy: auth.user.email || auth.user.id,
       });
     }
   }
@@ -536,6 +866,7 @@ export default async function handler(req, res) {
     const offset = (page - 1) * limit;
     const severity = String(req.query?.severity || "").trim().toUpperCase();
     const eventType = String(req.query?.event_type || "").trim();
+    const triageStatus = String(req.query?.triage_status || "").trim().toUpperCase();
     const days = Math.min(90, Math.max(1, Number(req.query?.days || 30)));
     const sinceIso = new Date(Date.now() - days * 86400000).toISOString();
 
@@ -546,6 +877,9 @@ export default async function handler(req, res) {
     if (eventType) {
       filters.push(`event_type=eq.${encodeURIComponent(eventType)}`);
     }
+    if (["OPEN", "INVESTIGATING", "RESOLVED", "FALSE_POSITIVE"].includes(triageStatus)) {
+      filters.push(`triage_status=eq.${encodeURIComponent(triageStatus)}`);
+    }
 
     const queryStr = filters.join("&");
     const headers = {
@@ -555,7 +889,7 @@ export default async function handler(req, res) {
     };
 
     try {
-      const [listRes, summaryRes] = await Promise.all([
+      const [listRes, summaryRes, blockedRes] = await Promise.all([
         fetch(
           `${SUPABASE_URL}/rest/v1/security_events?${queryStr}&order=created_at.desc&limit=${limit}&offset=${offset}`,
           { headers }
@@ -563,7 +897,16 @@ export default async function handler(req, res) {
         fetch(
           `${SUPABASE_URL}/rest/v1/security_events?created_at=gte.${encodeURIComponent(
             sinceIso
-          )}&select=severity,event_type,action_taken,source_ip&limit=1000`,
+          )}&select=severity,event_type,action_taken,source_ip,created_at&limit=1000`,
+          {
+            headers: {
+              apikey: SUPABASE_SERVICE_ROLE_KEY,
+              Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+            },
+          }
+        ),
+        fetch(
+          `${SUPABASE_URL}/rest/v1/blocked_ips?order=created_at.desc&limit=100`,
           {
             headers: {
               apikey: SUPABASE_SERVICE_ROLE_KEY,
@@ -672,9 +1015,18 @@ export default async function handler(req, res) {
         .sort((a, b) => b.count - a.count)
         .slice(0, 5);
 
+      const blockedTableReady = blockedRes.ok;
+      const rawBlocked = blockedRes.ok ? await blockedRes.json().catch(() => []) : [];
+      const nowMs = Date.now();
+      const blockedIps = Array.isArray(rawBlocked)
+        ? rawBlocked.filter((b) => !b.expires_at || new Date(b.expires_at).getTime() > nowMs)
+        : [];
+      const timeline = buildAttackTimeline(allSummaryRows, days);
+
       return res.status(200).json({
         success: true,
         tableReady: true,
+        blockedTableReady,
         page,
         limit,
         totalMatched,
@@ -682,6 +1034,8 @@ export default async function handler(req, res) {
         summary,
         topIps,
         topCountries,
+        blockedIps,
+        timeline,
       });
     } catch {
       return res.status(500).json({ success: false, error: "Internal security dashboard error." });

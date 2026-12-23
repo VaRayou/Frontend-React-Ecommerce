@@ -187,4 +187,18 @@ assert.equal(sanitized.endpoint, "/api/login");
   assert.equal(res.body.success, true);
 }
 
+// 10. Unauthenticated block_ip, unblock_ip, and triage_event return 401
+for (const action of ["block_ip", "unblock_ip", "triage_event"]) {
+  const req = {
+    method: "POST",
+    url: `/api/security?action=${action}`,
+    query: { action },
+    headers: {},
+    body: { ip: "198.51.100.55", eventId: "evt_1", triageStatus: "RESOLVED" },
+  };
+  const res = mockRes();
+  await securityHandler(req, res);
+  assert.equal(res.statusCode, 401, `${action} must reject unauthenticated requests with 401`);
+}
+
 console.log("ALL_SECURITY_TESTS_PASSED");

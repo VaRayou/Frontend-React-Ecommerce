@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { recordSecurityEvent } from "./_lib/securityMonitor.js";
+import { recordSecurityEvent, enforceIpBlock } from "./_lib/securityMonitor.js";
 
 export const config = {
   regions: ["sin1"],
@@ -536,6 +536,8 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
+
+  if (await enforceIpBlock(req, res, "/api/telegram")) return;
 
   const body =
     typeof req.body === "string"

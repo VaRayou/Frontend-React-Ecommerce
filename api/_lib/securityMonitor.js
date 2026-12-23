@@ -37,6 +37,91 @@ const NOTIFY_SEVERITIES = new Set(
 // In-memory alert deduplication cache (per serverless instance)
 const alertDedupeMap = new Map();
 
+// In-memory blocked IP cache (30s TTL per serverless instance)
+let blockedIpCache = { expiresAt: 0, ips: new Set() };
+
+/**
+ * Checks whether an IP is currently active in Supabase `blocked_ips`.
+ * Cached for 30s per serverless instance; fails open if table is not migrated yet.
+ */
+export async function isIpBlocked(ip) {
+  if (!ip || typeof ip !== "string" || !SUPABASE_SERVICE_ROLE_KEY) return false;
+  const cleanIp = ip.trim();
+  if (!cleanIp || cleanIp === "unknown") return false;
+
+  const now = Date.now();
+  if (now < blockedIpCache.expiresAt) {
+    return blockedIpCache.ips.has(cleanIp);
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1800);
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/blocked_ips?select=ip,expires_at&limit=500`,
+      {
+        headers: {
+          apikey: SUPABASE_SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        },
+        signal: controller.signal,
+      }
+    );
+    if (!res.ok) {
+      blockedIpCache = { expiresAt: now + 30000, ips: new Set() };
+      return false;
+    }
+    const rows = await res.json().catch(() => []);
+    const activeSet = new Set();
+    if (Array.isArray(rows)) {
+      for (const row of rows) {
+        if (!row?.ip) continue;
+        if (!row.expires_at || new Date(row.expires_at).getTime() > now) {
+          activeSet.add(String(row.ip).trim());
+        }
+      }
+    }
+    blockedIpCache = { expiresAt: now + 30000, ips: activeSet };
+    return activeSet.has(cleanIp);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function invalidateBlockedIpCache() {
+  blockedIpCache = { expiresAt: 0, ips: new Set() };
+}
+
+/**
+ * Enforces the persistent IP blocklist on any API route.
+ * Returns true if the request was blocked and a 403 response was sent.
+ */
+export async function enforceIpBlock(req, res, endpoint = "") {
+  const sourceIp = getTrustedSourceIp(req);
+  if (!sourceIp) return false;
+  const blocked = await isIpBlocked(sourceIp);
+  if (!blocked) return false;
+
+  res.status(403).json({
+    success: false,
+    error: "Access denied by security policy.",
+  });
+  // Fire-and-forget log without blocking response
+  void recordSecurityEvent({
+    req,
+    eventType: "BLOCKED_IP_ATTEMPT",
+    severity: "HIGH",
+    endpoint: endpoint || req?.url || "/api/blocked",
+    details: { source_ip: sourceIp },
+    detectionReason: "Request matched persistent blocked_ips denylist",
+    actionTaken: "Rejected (403 Blocked IP)",
+    notify: false,
+  });
+  return true;
+}
+
 /**
  * Extracts a trusted source IP from Cloudflare/Vercel metadata headers.
  * Returns null if no reliable IP is present (never invents or trusts spoofed client fields).
