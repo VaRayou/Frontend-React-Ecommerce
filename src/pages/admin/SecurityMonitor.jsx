@@ -1229,13 +1229,13 @@ function SecurityMonitor() {
 
                   {selectedGeo?.latitude != null && selectedGeo?.longitude != null && (
                     <a
-                      href={`https://www.openstreetmap.org/?mlat=${selectedGeo.latitude}&mlon=${selectedGeo.longitude}#map=10/${selectedGeo.latitude}/${selectedGeo.longitude}`}
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${selectedGeo.latitude},${selectedGeo.longitude}`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition-colors"
                     >
                       <MapPin className="w-3 h-3 text-[#D6FF00]" />
-                      <span>Map</span>
+                      <span>Google Maps</span>
                       <ExternalLink className="w-3 h-3 opacity-65" />
                     </a>
                   )}
