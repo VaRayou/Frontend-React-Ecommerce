@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { getTrustedSourceIp, sanitizeEventDetails } from "../api/_lib/securityMonitor.js";
+import {
+  getTrustedSourceIp,
+  getTrustedGeoFromHeaders,
+  sanitizeEventDetails,
+} from "../api/_lib/securityMonitor.js";
 import securityHandler from "../api/security.js";
 import telegramHandler from "../api/telegram.js";
 import bakongHandler from "../api/bakong.js";
@@ -50,6 +54,25 @@ assert.equal(
   getTrustedSourceIp({ headers: { "x-forwarded-for": "not-an-ip, 1.2.3.4" } }),
   null
 );
+
+// 1B. Trusted GeoIP Edge Header Extraction
+{
+  const geo = getTrustedGeoFromHeaders({
+    headers: {
+      "x-vercel-ip-country": "kh",
+      "x-vercel-ip-city": "Phnom%20Penh",
+      "x-vercel-ip-country-region": "12",
+      "x-vercel-ip-latitude": "11.5564",
+      "x-vercel-ip-longitude": "104.9282",
+    },
+  });
+  assert.equal(geo.countryCode, "KH");
+  assert.equal(geo.city, "Phnom Penh");
+  assert.equal(geo.region, "12");
+  assert.equal(geo.latitude, 11.5564);
+  assert.equal(geo.longitude, 104.9282);
+  assert.equal(getTrustedGeoFromHeaders({ headers: {} }), null);
+}
 
 // 2. Sanitization of sensitive fields
 const sanitized = sanitizeEventDetails({

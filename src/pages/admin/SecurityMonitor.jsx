@@ -13,6 +13,9 @@ import {
   Copy,
   Check,
   RotateCcw,
+  MapPin,
+  ExternalLink,
+  Network,
 } from "lucide-react";
 import { supabase } from "../../services/supabase";
 
@@ -40,6 +43,23 @@ const EVENT_TYPES = [
   "USER_ROLE_CHANGED",
 ];
 
+function formatGeoLocation(geo) {
+  if (!geo) return null;
+  if (geo.isPrivate) return "Local / Private Network";
+  const parts = [geo.city, geo.countryCode || geo.country].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : geo.country || null;
+}
+
+function formatFullGeoLocation(geo) {
+  if (!geo) return "Unavailable";
+  if (geo.isPrivate) return "Local / Private Network";
+  const parts = [geo.city, geo.region, geo.country].filter(Boolean);
+  const base = parts.join(", ") || geo.countryCode || "Unavailable";
+  return geo.countryCode && !base.includes(geo.countryCode)
+    ? `${base} (${geo.countryCode})`
+    : base;
+}
+
 function SecurityMonitor() {
   const [events, setEvents] = useState([]);
   const [summary, setSummary] = useState({
@@ -49,6 +69,7 @@ function SecurityMonitor() {
     failedLogins: 0,
   });
   const [topIps, setTopIps] = useState([]);
+  const [topCountries, setTopCountries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [tableReady, setTableReady] = useState(true);
   const [statusMessage, setStatusMessage] = useState("");
@@ -60,7 +81,7 @@ function SecurityMonitor() {
   const [page, setPage] = useState(1);
   const [totalMatched, setTotalMatched] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState(null);
-  const [copiedId, setCopiedId] = useState(false);
+  const [copiedKey, setCopiedKey] = useState("");
 
   const limit = 20;
 
@@ -107,6 +128,7 @@ function SecurityMonitor() {
       setTotalMatched(Number(data.totalMatched || 0));
       if (data.summary) setSummary(data.summary);
       setTopIps(Array.isArray(data.topIps) ? data.topIps : []);
+      setTopCountries(Array.isArray(data.topCountries) ? data.topCountries : []);
     } catch (err) {
       setStatusMessage(err?.message || "Unable to reach /api/security.");
     } finally {
@@ -135,7 +157,6 @@ function SecurityMonitor() {
     return () => clearInterval(id);
   }, [autoRefresh, fetchSecurityEvents]);
 
-  // Escape key closes event details modal
   useEffect(() => {
     if (!selectedEvent) return;
     const onKeyDown = (e) => {
@@ -150,12 +171,18 @@ function SecurityMonitor() {
   const filteredEvents = events.filter((ev) => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
+    const geo = ev.geo || ev.event_details?.geo || {};
     return (
       String(ev.event_type || "").toLowerCase().includes(q) ||
       String(ev.endpoint || "").toLowerCase().includes(q) ||
       String(ev.source_ip || "").toLowerCase().includes(q) ||
       String(ev.detection_reason || "").toLowerCase().includes(q) ||
-      String(ev.correlation_id || "").toLowerCase().includes(q)
+      String(ev.correlation_id || "").toLowerCase().includes(q) ||
+      String(geo.country || "").toLowerCase().includes(q) ||
+      String(geo.countryCode || "").toLowerCase().includes(q) ||
+      String(geo.city || "").toLowerCase().includes(q) ||
+      String(geo.isp || "").toLowerCase().includes(q) ||
+      String(geo.asn || "").toLowerCase().includes(q)
     );
   });
 
@@ -171,12 +198,12 @@ function SecurityMonitor() {
     setPage(1);
   };
 
-  const handleCopyCorrelationId = async (id) => {
-    if (!id) return;
+  const handleCopy = async (key, text) => {
+    if (!text) return;
     try {
-      await navigator.clipboard.writeText(id);
-      setCopiedId(true);
-      setTimeout(() => setCopiedId(false), 1800);
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(""), 1800);
     } catch {
       // Clipboard unavailable in insecure contexts
     }
@@ -196,6 +223,9 @@ function SecurityMonitor() {
         "severity",
         "event_type",
         "source_ip",
+        "country",
+        "city",
+        "isp",
         "endpoint",
         "action_taken",
         "detection_reason",
@@ -204,7 +234,16 @@ function SecurityMonitor() {
       const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       content = [
         cols.join(","),
-        ...filteredEvents.map((ev) => cols.map((c) => esc(ev[c])).join(",")),
+        ...filteredEvents.map((ev) => {
+          const geo = ev.geo || ev.event_details?.geo || {};
+          const row = {
+            ...ev,
+            country: geo.country || geo.countryCode || "",
+            city: geo.city || "",
+            isp: geo.isp || geo.org || "",
+          };
+          return cols.map((c) => esc(row[c])).join(",");
+        }),
       ].join("\n");
     } else {
       content = JSON.stringify(filteredEvents, null, 2);
@@ -220,6 +259,10 @@ function SecurityMonitor() {
   };
 
   const totalPages = Math.max(1, Math.ceil(totalMatched / limit));
+  const maxCountryCount = Math.max(1, ...topCountries.map((c) => c.count || 0));
+  const selectedGeo = selectedEvent
+    ? selectedEvent.geo || selectedEvent.event_details?.geo || null
+    : null;
 
   return (
     <div className="space-y-5">
@@ -230,7 +273,7 @@ function SecurityMonitor() {
             Security Events &amp; Threat Radar
           </h1>
           <p className="text-xs opacity-70 mt-1">
-            Server-side audit logs for brute-force logins, path probes, rate-limit blocks, and database changes.
+            Live intrusion telemetry with automatic attacker IP geolocation, ISP attribution, and audit trails.
           </p>
         </div>
 
@@ -317,9 +360,8 @@ function SecurityMonitor() {
         </div>
       )}
 
-      {/* Triage Summary Bar: Focal Priority Metric + Compact Breakdown */}
+      {/* Triage Summary Bar */}
       <div className="admin-card p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-        {/* Primary Decision Signal: Critical & High Severity */}
         <div className="lg:col-span-5 flex items-center justify-between lg:border-r lg:border-gray-200/20 lg:pr-6">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-500">
@@ -347,7 +389,6 @@ function SecurityMonitor() {
           )}
         </div>
 
-        {/* Supporting Counters */}
         <div className="lg:col-span-7 grid grid-cols-3 gap-4">
           <div>
             <p className="text-[11px] font-semibold opacity-65">Total Events</p>
@@ -371,40 +412,112 @@ function SecurityMonitor() {
         </div>
       </div>
 
-      {/* Top Offending Source IPs (shown only when real IPs exist) */}
-      {topIps.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-1">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider opacity-65 mr-1">
-            <Globe className="w-3.5 h-3.5 text-amber-500" />
-            <span>Top Source IPs ({daysFilter}d):</span>
-          </span>
-          {topIps.map((item) => {
-            const isSelected = searchQuery.trim() === item.ip;
-            return (
-              <button
-                key={item.ip}
-                type="button"
-                onClick={() => setSearchQuery(isSelected ? "" : item.ip)}
-                className={`admin-card inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black ${
-                  isSelected ? "ring-2 ring-[#D6FF00]" : ""
-                }`}
-                title={
-                  isSelected
-                    ? "Click to clear IP filter"
-                    : "Click to filter events by this IP"
-                }
-              >
-                <span>{item.ip}</span>
-                <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500 font-bold text-[10px]">
-                  {item.count}
-                </span>
-              </button>
-            );
-          })}
+      {/* Attacker Origin Intelligence: Top Source IPs + Country Breakdown */}
+      {(topIps.length > 0 || topCountries.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Top Offending IPs with Resolved Location */}
+          <div className="admin-card p-4 lg:col-span-7 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider opacity-70">
+                <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                <span>Top Source IPs &amp; Locations ({daysFilter}d)</span>
+              </div>
+              <span className="text-[10px] opacity-55">Click an IP to filter</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {topIps.map((item) => {
+                const isSelected = searchQuery.trim() === item.ip;
+                const loc = formatGeoLocation(item.geo);
+                return (
+                  <button
+                    key={item.ip}
+                    type="button"
+                    onClick={() => setSearchQuery(isSelected ? "" : item.ip)}
+                    className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6FF00] ${
+                      isSelected
+                        ? "border-[#D6FF00] bg-[#D6FF00]/10"
+                        : "border-gray-200/20 hover:bg-gray-500/5"
+                    }`}
+                    title={
+                      item.geo?.isp
+                        ? `${item.ip} · ${loc || "Unknown"} · ${item.geo.isp}`
+                        : `Filter events by ${item.ip}`
+                    }
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-mono font-bold truncate">{item.ip}</p>
+                      <p className="text-[11px] opacity-65 truncate mt-0.5">
+                        {loc || "Resolving location..."}
+                        {item.geo?.isp ? ` · ${item.geo.isp}` : ""}
+                      </p>
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-500 font-bold text-[11px] tabular-nums shrink-0">
+                      {item.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Attacking Countries Distribution */}
+          <div className="admin-card p-4 lg:col-span-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider opacity-70">
+                <Globe className="w-3.5 h-3.5 text-amber-500" />
+                <span>Origin Countries ({daysFilter}d)</span>
+              </div>
+              <span className="text-[10px] opacity-55">Top {topCountries.length}</span>
+            </div>
+
+            {topCountries.length === 0 ? (
+              <p className="text-xs opacity-60 py-4">
+                Country breakdown appears once public source IPs are recorded.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {topCountries.map((c) => {
+                  const pct = Math.max(8, Math.round((c.count / maxCountryCount) * 100));
+                  const isSelected =
+                    searchQuery.trim().toUpperCase() === String(c.countryCode || "").toUpperCase();
+                  return (
+                    <button
+                      key={c.countryCode}
+                      type="button"
+                      onClick={() =>
+                        setSearchQuery(isSelected ? "" : c.countryCode || c.country)
+                      }
+                      className="w-full text-left group cursor-pointer"
+                      title={`Filter events from ${c.country}`}
+                    >
+                      <div className="flex items-center justify-between text-xs mb-1">
+                        <span className="flex items-center gap-2 font-semibold truncate">
+                          <span className="px-1.5 py-0.5 rounded bg-gray-500/15 font-mono text-[10px] font-bold">
+                            {c.countryCode}
+                          </span>
+                          <span className="truncate group-hover:underline">{c.country}</span>
+                        </span>
+                        <span className="font-mono text-[11px] font-bold tabular-nums opacity-80">
+                          {c.count}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-gray-500/15 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-rose-500 transition-all"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Main Events Panel (Filters + Table + Pagination in one container) */}
+      {/* Main Events Panel */}
       <div className="admin-card overflow-hidden">
         {/* Filter Toolbar */}
         <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between p-4 border-b border-gray-200/15">
@@ -412,10 +525,10 @@ function SecurityMonitor() {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none" />
             <input
               type="text"
-              aria-label="Search security events by type, endpoint, IP, or correlation ID"
+              aria-label="Search security events by type, endpoint, IP, country, city, or ISP"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search event type, endpoint, IP, correlation ID..."
+              placeholder="Search IP, country, city, ISP, event type, endpoint..."
               className="w-full pl-9 pr-3 py-2 rounded-lg bg-transparent border border-gray-300/30 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6FF00]"
             />
           </div>
@@ -502,16 +615,17 @@ function SecurityMonitor() {
           </div>
         </div>
 
-        {/* Table */}
+        {/* Events Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-gray-200/15 uppercase tracking-wider text-[10px] opacity-65">
               <tr>
                 <th className="py-3 px-4">Severity</th>
                 <th className="py-3 px-4">Event Type</th>
-                <th className="py-3 px-4">Endpoint</th>
                 <th className="py-3 px-4">Source IP</th>
-                <th className="py-3 px-4">Action Taken</th>
+                <th className="py-3 px-4">Location / Network</th>
+                <th className="py-3 px-4">Endpoint</th>
+                <th className="py-3 px-4">Action</th>
                 <th className="py-3 px-4">Time</th>
                 <th className="py-3 px-4 text-right">Inspect</th>
               </tr>
@@ -520,14 +634,14 @@ function SecurityMonitor() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, idx) => (
                   <tr key={idx}>
-                    <td colSpan={7} className="py-3.5 px-4">
+                    <td colSpan={8} className="py-3.5 px-4">
                       <div className="h-4 rounded bg-gray-400/15 w-full" />
                     </td>
                   </tr>
                 ))
               ) : filteredEvents.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 px-4 text-center">
+                  <td colSpan={8} className="py-12 px-4 text-center">
                     <p className="text-sm font-semibold">
                       {hasActiveFilters
                         ? "No security events match your active filters."
@@ -551,49 +665,71 @@ function SecurityMonitor() {
                   </td>
                 </tr>
               ) : (
-                filteredEvents.map((ev) => (
-                  <tr
-                    key={ev.id}
-                    className="hover:bg-gray-500/5 transition-colors"
-                  >
-                    <td className="py-3 px-4">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded-md border text-[10px] font-bold ${
-                          SEVERITY_BADGES[ev.severity] || SEVERITY_BADGES.INFO
-                        }`}
-                      >
-                        {ev.severity}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 font-mono font-semibold">
-                      {ev.event_type}
-                    </td>
-                    <td
-                      className="py-3 px-4 font-mono opacity-80 max-w-[200px] truncate"
-                      title={ev.endpoint}
+                filteredEvents.map((ev) => {
+                  const geo = ev.geo || ev.event_details?.geo || null;
+                  const locLabel = formatGeoLocation(geo);
+                  return (
+                    <tr
+                      key={ev.id}
+                      className="hover:bg-gray-500/5 transition-colors"
                     >
-                      {ev.endpoint}
-                    </td>
-                    <td className="py-3 px-4 font-mono opacity-80">
-                      {ev.source_ip || "-"}
-                    </td>
-                    <td className="py-3 px-4 opacity-90">{ev.action_taken}</td>
-                    <td className="py-3 px-4 opacity-70 whitespace-nowrap tabular-nums">
-                      {ev.created_at
-                        ? new Date(ev.created_at).toLocaleString()
-                        : "-"}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedEvent(ev)}
-                        className="px-2.5 py-1 rounded-lg border border-gray-300/30 hover:bg-gray-500/10 text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6FF00]"
+                      <td className="py-3 px-4">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-md border text-[10px] font-bold ${
+                            SEVERITY_BADGES[ev.severity] || SEVERITY_BADGES.INFO
+                          }`}
+                        >
+                          {ev.severity}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-mono font-semibold whitespace-nowrap">
+                        {ev.event_type}
+                      </td>
+                      <td className="py-3 px-4 font-mono opacity-90 whitespace-nowrap">
+                        {ev.source_ip || "-"}
+                      </td>
+                      <td className="py-3 px-4 max-w-[200px]">
+                        {locLabel ? (
+                          <div className="min-w-0">
+                            <span className="font-semibold block truncate">
+                              {locLabel}
+                            </span>
+                            {(geo?.isp || geo?.asn) && (
+                              <span className="text-[10px] opacity-60 block truncate">
+                                {[geo.isp, geo.asn].filter(Boolean).join(" · ")}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="opacity-50">-</span>
+                        )}
+                      </td>
+                      <td
+                        className="py-3 px-4 font-mono opacity-80 max-w-[180px] truncate"
+                        title={ev.endpoint}
                       >
-                        Details
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                        {ev.endpoint}
+                      </td>
+                      <td className="py-3 px-4 opacity-90 max-w-[160px] truncate" title={ev.action_taken}>
+                        {ev.action_taken}
+                      </td>
+                      <td className="py-3 px-4 opacity-70 whitespace-nowrap tabular-nums">
+                        {ev.created_at
+                          ? new Date(ev.created_at).toLocaleString()
+                          : "-"}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedEvent(ev)}
+                          className="px-2.5 py-1 rounded-lg border border-gray-300/30 hover:bg-gray-500/10 text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6FF00]"
+                        >
+                          Details
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -627,7 +763,7 @@ function SecurityMonitor() {
         </div>
       </div>
 
-      {/* Sanitized Detail Modal */}
+      {/* Incident Detail & Attacker Geolocation Modal */}
       {selectedEvent && (
         <div
           role="dialog"
@@ -638,7 +774,7 @@ function SecurityMonitor() {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#121215] text-white p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-xl rounded-2xl border border-white/15 bg-[#121215] text-white p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <span
@@ -666,6 +802,105 @@ function SecurityMonitor() {
               </button>
             </div>
 
+            {/* Attacker IP & Geolocation Intelligence Card */}
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#D6FF00]">
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>Attacker Network &amp; Location</span>
+                </span>
+                {selectedEvent.source_ip && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopy("ip", selectedEvent.source_ip)}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-semibold cursor-pointer"
+                  >
+                    {copiedKey === "ip" ? (
+                      <>
+                        <Check className="w-3 h-3 text-[#D6FF00]" />
+                        <span>IP Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        <span>Copy IP</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider opacity-55">
+                    Source IP
+                  </span>
+                  <code className="font-mono font-bold text-white">
+                    {selectedEvent.source_ip || "Unavailable"}
+                  </code>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider opacity-55">
+                    Location
+                  </span>
+                  <span className="font-semibold">
+                    {formatFullGeoLocation(selectedGeo)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider opacity-55">
+                    ISP / Organization
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Network className="w-3 h-3 opacity-60 shrink-0" />
+                    <span className="truncate">
+                      {selectedGeo?.isp || selectedGeo?.org || "Unavailable"}
+                    </span>
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider opacity-55">
+                    ASN / Coordinates
+                  </span>
+                  <span className="font-mono text-[11px] opacity-90">
+                    {selectedGeo?.asn || "-"}
+                    {selectedGeo?.latitude != null && selectedGeo?.longitude != null
+                      ? ` · ${selectedGeo.latitude.toFixed(3)}, ${selectedGeo.longitude.toFixed(3)}`
+                      : ""}
+                  </span>
+                </div>
+              </div>
+
+              {/* External Investigation Links */}
+              {selectedEvent.source_ip && !selectedGeo?.isPrivate && (
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                  {selectedGeo?.latitude != null && selectedGeo?.longitude != null && (
+                    <a
+                      href={`https://www.openstreetmap.org/?mlat=${selectedGeo.latitude}&mlon=${selectedGeo.longitude}#map=10/${selectedGeo.latitude}/${selectedGeo.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition-colors"
+                    >
+                      <MapPin className="w-3 h-3 text-[#D6FF00]" />
+                      <span>Open on Map</span>
+                      <ExternalLink className="w-3 h-3 opacity-65" />
+                    </a>
+                  )}
+                  <a
+                    href={`https://www.abuseipdb.com/check/${encodeURIComponent(selectedEvent.source_ip)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition-colors"
+                  >
+                    <ShieldAlert className="w-3 h-3 text-rose-400" />
+                    <span>AbuseIPDB Report</span>
+                    <ExternalLink className="w-3 h-3 opacity-65" />
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {/* Event Core Fields */}
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <p className="truncate">
@@ -675,12 +910,10 @@ function SecurityMonitor() {
                 {selectedEvent.correlation_id && (
                   <button
                     type="button"
-                    onClick={() =>
-                      handleCopyCorrelationId(selectedEvent.correlation_id)
-                    }
+                    onClick={() => handleCopy("corr", selectedEvent.correlation_id)}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-semibold cursor-pointer shrink-0"
                   >
-                    {copiedId ? (
+                    {copiedKey === "corr" ? (
                       <>
                         <Check className="w-3 h-3 text-[#D6FF00]" />
                         <span>Copied</span>
@@ -694,10 +927,6 @@ function SecurityMonitor() {
                   </button>
                 )}
               </div>
-              <p>
-                <span className="opacity-60">Source IP:</span>{" "}
-                <code>{selectedEvent.source_ip || "-"}</code>
-              </p>
               <p>
                 <span className="opacity-60">Endpoint:</span>{" "}
                 <code>{selectedEvent.endpoint}</code>
@@ -716,13 +945,21 @@ function SecurityMonitor() {
                   ? new Date(selectedEvent.created_at).toISOString()
                   : "-"}
               </p>
+              {selectedEvent.user_agent && (
+                <p className="break-all">
+                  <span className="opacity-60">User-Agent:</span>{" "}
+                  <code className="text-[11px] opacity-85">
+                    {selectedEvent.user_agent}
+                  </code>
+                </p>
+              )}
             </div>
 
             <div>
               <p className="text-[11px] uppercase tracking-wider opacity-60 font-bold mb-1">
                 Sanitized Metadata
               </p>
-              <pre className="p-3 rounded-xl bg-black/50 border border-white/10 text-[11px] overflow-x-auto max-h-60">
+              <pre className="p-3 rounded-xl bg-black/50 border border-white/10 text-[11px] overflow-x-auto max-h-52">
                 {JSON.stringify(selectedEvent.event_details || {}, null, 2)}
               </pre>
             </div>

@@ -64,6 +64,50 @@ export function getTrustedSourceIp(req) {
   return null;
 }
 
+/**
+ * Extracts trusted geolocation metadata from Vercel / Cloudflare edge headers.
+ * Never trusts spoofable client-supplied body fields.
+ */
+export function getTrustedGeoFromHeaders(req) {
+  if (!req || !req.headers) return null;
+  const h = req.headers;
+  const rawCountry = String(
+    h["x-vercel-ip-country"] || h["cf-ipcountry"] || ""
+  )
+    .trim()
+    .toUpperCase();
+  const countryCode = /^[A-Z]{2}$/.test(rawCountry) && rawCountry !== "XX" ? rawCountry : null;
+
+  const rawCity = String(h["x-vercel-ip-city"] || h["cf-ipcity"] || "").trim();
+  let city = null;
+  if (rawCity) {
+    try {
+      city = decodeURIComponent(rawCity).slice(0, 80);
+    } catch {
+      city = rawCity.slice(0, 80);
+    }
+  }
+
+  const rawRegion = String(h["x-vercel-ip-country-region"] || h["cf-region"] || "").trim();
+  const region = rawRegion ? rawRegion.slice(0, 80) : null;
+
+  const lat = Number(h["x-vercel-ip-latitude"] || h["cf-iplatitude"]);
+  const lon = Number(h["x-vercel-ip-longitude"] || h["cf-iplongitude"]);
+  const latitude = Number.isFinite(lat) && lat >= -90 && lat <= 90 && lat !== 0 ? lat : null;
+  const longitude = Number.isFinite(lon) && lon >= -180 && lon <= 180 && lon !== 0 ? lon : null;
+
+  if (!countryCode && !city && !region) return null;
+
+  return {
+    countryCode,
+    region,
+    city,
+    latitude,
+    longitude,
+    source: "edge_headers",
+  };
+}
+
 const SENSITIVE_KEY_PATTERN =
   /(password|passwd|secret|token|cookie|authorization|jwt|session|apikey|api_key|card|cvv|pin)/i;
 
@@ -158,12 +202,19 @@ async function sendSecurityTelegramAlert(event) {
       ? `\n<b>Grouped Alerts:</b> +${priorSuppressed} similar events suppressed in window`
       : "";
 
+  const geo = event.event_details?.geo;
+  const locationParts = [geo?.city, geo?.region, geo?.countryCode].filter(Boolean);
+  const locationLine =
+    locationParts.length > 0
+      ? `\n<b>Location:</b> ${escapeHtml(locationParts.join(", "))}`
+      : "";
+
   const message =
     `${severityEmoji} <b>SECURITY ALERT</b>\n` +
     `━━━━━━━━━━━━━━━━━━\n\n` +
     `<b>Event:</b> ${escapeHtml(event.event_type)}\n` +
     `<b>Severity:</b> <b>${escapeHtml(event.severity)}</b>\n\n` +
-    `<b>Source IP:</b> <code>${escapeHtml(event.source_ip || "unavailable")}</code>\n` +
+    `<b>Source IP:</b> <code>${escapeHtml(event.source_ip || "unavailable")}</code>${locationLine}\n` +
     `<b>Endpoint:</b> <code>${escapeHtml(event.endpoint)}</code>\n` +
     `<b>Action:</b> ${escapeHtml(event.action_taken)}\n` +
     `<b>Detection reason:</b> ${escapeHtml(event.detection_reason)}${suppressedLine}\n` +
@@ -227,9 +278,15 @@ export async function recordSecurityEvent({
     : "MEDIUM";
   const correlationId = `sec_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
   const sourceIp = getTrustedSourceIp(req);
+  const edgeGeo = getTrustedGeoFromHeaders(req);
   const rawUa = req?.headers?.["user-agent"];
   const userAgent =
     typeof rawUa === "string" ? rawUa.replace(/[\r\n]/g, " ").slice(0, 300) : null;
+
+  const mergedDetails = sanitizeEventDetails(details) || {};
+  if (edgeGeo && typeof mergedDetails === "object" && !Array.isArray(mergedDetails)) {
+    mergedDetails.geo = edgeGeo;
+  }
 
   const eventRow = {
     event_type: String(eventType || "SECURITY_EVENT").slice(0, 80),
@@ -238,7 +295,7 @@ export async function recordSecurityEvent({
     endpoint: String(endpoint || req?.url || "/api/unknown").split("?")[0].slice(0, 255),
     user_id: userId && /^[0-9a-f-]{36}$/i.test(String(userId)) ? String(userId) : null,
     user_agent: userAgent,
-    event_details: sanitizeEventDetails(details) || {},
+    event_details: mergedDetails,
     detection_reason: String(detectionReason || "Automated security policy check").slice(0, 300),
     action_taken: String(actionTaken || "Logged").slice(0, 120),
     correlation_id: correlationId,

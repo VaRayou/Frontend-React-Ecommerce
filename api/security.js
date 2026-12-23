@@ -70,6 +70,87 @@ function checkIsAdmin(user) {
 // In-memory brute-force tracking window
 const failedLoginMap = new Map();
 
+// In-memory GeoIP cache (1h TTL per serverless instance)
+const geoIpCache = new Map();
+const GEO_CACHE_TTL_MS = 3600 * 1000;
+
+function isPrivateOrLoopbackIp(ip) {
+  if (!ip || typeof ip !== "string") return true;
+  const clean = ip.trim().toLowerCase();
+  return (
+    clean === "::1" ||
+    clean === "localhost" ||
+    clean === "unknown" ||
+    clean.startsWith("127.") ||
+    clean.startsWith("10.") ||
+    clean.startsWith("192.168.") ||
+    clean.startsWith("169.254.") ||
+    clean.startsWith("fc") ||
+    clean.startsWith("fd") ||
+    clean.startsWith("fe80:") ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(clean)
+  );
+}
+
+async function resolveIpGeolocation(ip) {
+  if (!ip || typeof ip !== "string") return null;
+  const cleanIp = ip.trim();
+  if (isPrivateOrLoopbackIp(cleanIp)) {
+    return {
+      country: "Private Network",
+      countryCode: "LAN",
+      region: null,
+      city: "Local / Loopback",
+      isp: "Internal",
+      org: null,
+      asn: null,
+      latitude: null,
+      longitude: null,
+      isPrivate: true,
+      source: "local",
+    };
+  }
+
+  const now = Date.now();
+  const cached = geoIpCache.get(cleanIp);
+  if (cached && now < cached.expiresAt) {
+    return cached.value;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2000);
+  try {
+    const res = await fetch(`https://ipwho.is/${encodeURIComponent(cleanIp)}`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    if (!data || data.success === false) return null;
+
+    const value = {
+      country: data.country || null,
+      countryCode: data.country_code || null,
+      region: data.region || null,
+      city: data.city || null,
+      isp: data.connection?.isp || null,
+      org: data.connection?.org || null,
+      asn: data.connection?.asn ? `AS${data.connection.asn}` : null,
+      timezone: data.timezone?.id || null,
+      latitude: typeof data.latitude === "number" ? data.latitude : null,
+      longitude: typeof data.longitude === "number" ? data.longitude : null,
+      isPrivate: false,
+      source: "ipwhois",
+    };
+    geoIpCache.set(cleanIp, { value, expiresAt: now + GEO_CACHE_TTL_MS });
+    return value;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function recordFailedLoginAttempt(key) {
   const now = Date.now();
   const rec = failedLoginMap.get(key) || { count: 0, resetAt: now + LOGIN_WINDOW_MS };
@@ -534,10 +615,62 @@ export default async function handler(req, res) {
         }
       }
 
-      const topIps = Array.from(ipCounts.entries())
+      const rawEvents = Array.isArray(events) ? events : [];
+      const rawTopIps = Array.from(ipCounts.entries())
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 5)
+        .slice(0, 6)
         .map(([ip, count]) => ({ ip, count }));
+
+      // Collect unique public IPs across current page + top IPs (bounded to 15 lookups max)
+      const uniqueIpsToResolve = new Set();
+      for (const item of rawTopIps) {
+        if (item.ip && uniqueIpsToResolve.size < 15) uniqueIpsToResolve.add(item.ip);
+      }
+      for (const ev of rawEvents) {
+        if (ev.source_ip && uniqueIpsToResolve.size < 15) uniqueIpsToResolve.add(ev.source_ip);
+      }
+
+      const geoEntries = await Promise.all(
+        Array.from(uniqueIpsToResolve).map(async (ip) => [ip, await resolveIpGeolocation(ip)])
+      );
+      const geoByIp = new Map(geoEntries);
+
+      const enrichedEvents = rawEvents.map((ev) => {
+        const edgeGeo = ev.event_details?.geo || null;
+        const resolvedGeo = ev.source_ip ? geoByIp.get(ev.source_ip) || null : null;
+        const geo = resolvedGeo
+          ? {
+              ...edgeGeo,
+              ...resolvedGeo,
+              city: resolvedGeo.city || edgeGeo?.city || null,
+              region: resolvedGeo.region || edgeGeo?.region || null,
+              countryCode: resolvedGeo.countryCode || edgeGeo?.countryCode || null,
+              latitude: resolvedGeo.latitude ?? edgeGeo?.latitude ?? null,
+              longitude: resolvedGeo.longitude ?? edgeGeo?.longitude ?? null,
+            }
+          : edgeGeo;
+        return { ...ev, geo: geo || null };
+      });
+
+      const topIps = rawTopIps.map((item) => ({
+        ...item,
+        geo: geoByIp.get(item.ip) || null,
+      }));
+
+      // Aggregate country distribution from resolved top IPs
+      const countryMap = new Map();
+      for (const item of topIps) {
+        const cc = item.geo?.countryCode;
+        const country = item.geo?.country || cc;
+        if (cc) {
+          const prev = countryMap.get(cc) || { countryCode: cc, country, count: 0 };
+          prev.count += item.count;
+          countryMap.set(cc, prev);
+        }
+      }
+      const topCountries = Array.from(countryMap.values())
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5);
 
       return res.status(200).json({
         success: true,
@@ -545,9 +678,10 @@ export default async function handler(req, res) {
         page,
         limit,
         totalMatched,
-        events: Array.isArray(events) ? events : [],
+        events: enrichedEvents,
         summary,
         topIps,
+        topCountries,
       });
     } catch {
       return res.status(500).json({ success: false, error: "Internal security dashboard error." });
