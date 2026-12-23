@@ -184,31 +184,47 @@ function SecurityMonitor() {
     };
   }, [fetchSecurityEvents]);
 
-  // Periodic polling when toggled on
+  // Periodic polling when toggled on (paused while browser tab is hidden to save egress)
   useEffect(() => {
     if (!autoRefresh) return;
     const id = setInterval(() => {
-      void fetchSecurityEvents();
+      if (typeof document === "undefined" || !document.hidden) {
+        void fetchSecurityEvents();
+      }
     }, 30000);
     return () => clearInterval(id);
   }, [autoRefresh, fetchSecurityEvents]);
 
-  // Supabase Realtime subscription for instant threat stream
+  // Supabase Realtime subscription for instant threat stream (throttled to max 1 fetch / 10s to protect Supabase Free Plan egress)
   useEffect(() => {
+    let debounceTimer = null;
+    let lastFetchAt = 0;
+
+    const scheduleRefresh = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      const now = Date.now();
+      const waitMs = Math.max(1500, 10000 - (now - lastFetchAt));
+      if (debounceTimer) return;
+      debounceTimer = setTimeout(() => {
+        debounceTimer = null;
+        lastFetchAt = Date.now();
+        void fetchSecurityEvents();
+      }, waitMs);
+    };
+
     const channel = supabase
       .channel("steav-security-events-live")
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "security_events" },
-        () => {
-          void fetchSecurityEvents();
-        },
+        scheduleRefresh,
       )
       .subscribe((status) => {
         setRealtimeLive(status === "SUBSCRIBED");
       });
 
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       void supabase.removeChannel(channel);
     };
   }, [fetchSecurityEvents]);

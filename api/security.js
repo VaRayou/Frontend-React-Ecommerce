@@ -189,6 +189,10 @@ const failedLoginMap = new Map();
 const geoIpCache = new Map();
 const GEO_CACHE_TTL_MS = 3600 * 1000;
 
+// In-memory summary cache (30s TTL per days window) to minimize Supabase Free Plan egress
+const summaryCache = new Map();
+const SUMMARY_CACHE_TTL_MS = 30 * 1000;
+
 function isPrivateOrLoopbackIp(ip) {
   if (!ip || typeof ip !== "string") return true;
   const clean = ip.trim().toLowerCase();
@@ -717,7 +721,7 @@ export default async function handler(req, res) {
         const purgeRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/purge_old_security_events`, {
           method: "POST",
           headers: sbHeaders,
-          body: JSON.stringify({ days_to_keep: 90 }),
+          body: JSON.stringify({ days_to_keep: 30 }),
         });
         if (purgeRes.ok) {
           const val = await purgeRes.json().catch(() => 0);
@@ -888,25 +892,33 @@ export default async function handler(req, res) {
       Prefer: "count=exact",
     };
 
+    const EVENT_COLUMNS =
+      "id,event_type,severity,source_ip,endpoint,action_taken,detection_reason,correlation_id,created_at,triage_status,triage_note,triaged_by,event_details,user_agent";
+
+    const cachedSummary = summaryCache.get(days);
+    const hasFreshSummary = Boolean(cachedSummary && Date.now() < cachedSummary.expiresAt);
+
     try {
       const [listRes, summaryRes, blockedRes] = await Promise.all([
         fetch(
-          `${SUPABASE_URL}/rest/v1/security_events?${queryStr}&order=created_at.desc&limit=${limit}&offset=${offset}`,
+          `${SUPABASE_URL}/rest/v1/security_events?select=${EVENT_COLUMNS}&${queryStr}&order=created_at.desc&limit=${limit}&offset=${offset}`,
           { headers }
         ),
+        hasFreshSummary
+          ? Promise.resolve(null)
+          : fetch(
+              `${SUPABASE_URL}/rest/v1/security_events?created_at=gte.${encodeURIComponent(
+                sinceIso
+              )}&select=severity,event_type,action_taken,source_ip,created_at&order=created_at.desc&limit=400`,
+              {
+                headers: {
+                  apikey: SUPABASE_SERVICE_ROLE_KEY,
+                  Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+                },
+              }
+            ),
         fetch(
-          `${SUPABASE_URL}/rest/v1/security_events?created_at=gte.${encodeURIComponent(
-            sinceIso
-          )}&select=severity,event_type,action_taken,source_ip,created_at&limit=1000`,
-          {
-            headers: {
-              apikey: SUPABASE_SERVICE_ROLE_KEY,
-              Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-            },
-          }
-        ),
-        fetch(
-          `${SUPABASE_URL}/rest/v1/blocked_ips?order=created_at.desc&limit=100`,
+          `${SUPABASE_URL}/rest/v1/blocked_ips?select=ip,reason,blocked_by,expires_at,created_at&order=created_at.desc&limit=100`,
           {
             headers: {
               apikey: SUPABASE_SERVICE_ROLE_KEY,
@@ -934,7 +946,17 @@ export default async function handler(req, res) {
       const contentRange = listRes.headers.get("content-range") || "";
       const totalMatched = Number(contentRange.split("/")[1] || events.length || 0);
 
-      const allSummaryRows = summaryRes.ok ? await summaryRes.json() : [];
+      const allSummaryRows = hasFreshSummary
+        ? cachedSummary.rows
+        : summaryRes?.ok
+          ? await summaryRes.json()
+          : [];
+      if (!hasFreshSummary && Array.isArray(allSummaryRows)) {
+        summaryCache.set(days, {
+          rows: allSummaryRows,
+          expiresAt: Date.now() + SUMMARY_CACHE_TTL_MS,
+        });
+      }
       const summary = {
         total: Array.isArray(allSummaryRows) ? allSummaryRows.length : 0,
         criticalHigh: 0,
@@ -1023,6 +1045,7 @@ export default async function handler(req, res) {
         : [];
       const timeline = buildAttackTimeline(allSummaryRows, days);
 
+      res.setHeader("Cache-Control", "private, max-age=15");
       return res.status(200).json({
         success: true,
         tableReady: true,

@@ -37,12 +37,23 @@ const NOTIFY_SEVERITIES = new Set(
 // In-memory alert deduplication cache (per serverless instance)
 const alertDedupeMap = new Map();
 
-// In-memory blocked IP cache (30s TTL per serverless instance)
+// In-memory blocked IP cache (5m TTL per serverless instance to minimize Supabase egress;
+// immediately invalidated on admin block_ip / unblock_ip)
 let blockedIpCache = { expiresAt: 0, ips: new Set() };
+const BLOCKED_IP_CACHE_TTL_MS = 300 * 1000;
+
+// In-memory DB write deduplication for noisy scanner bursts (60s window)
+const dbWriteDedupeMap = new Map();
+const NOISY_DEDUPE_EVENTS = new Set([
+  "SENSITIVE_PATH_SCAN",
+  "BLOCKED_IP_ATTEMPT",
+  "API_ABUSE_RATE_LIMIT",
+]);
+const DB_WRITE_DEDUPE_MS = 60 * 1000;
 
 /**
  * Checks whether an IP is currently active in Supabase `blocked_ips`.
- * Cached for 30s per serverless instance; fails open if table is not migrated yet.
+ * Cached for 5m per serverless instance; fails open if table is not migrated yet.
  */
 export async function isIpBlocked(ip) {
   if (!ip || typeof ip !== "string" || !SUPABASE_SERVICE_ROLE_KEY) return false;
@@ -58,7 +69,7 @@ export async function isIpBlocked(ip) {
   const timer = setTimeout(() => controller.abort(), 1800);
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/blocked_ips?select=ip,expires_at&limit=500`,
+      `${SUPABASE_URL}/rest/v1/blocked_ips?select=ip,expires_at&limit=200`,
       {
         headers: {
           apikey: SUPABASE_SERVICE_ROLE_KEY,
@@ -68,7 +79,7 @@ export async function isIpBlocked(ip) {
       }
     );
     if (!res.ok) {
-      blockedIpCache = { expiresAt: now + 30000, ips: new Set() };
+      blockedIpCache = { expiresAt: now + BLOCKED_IP_CACHE_TTL_MS, ips: new Set() };
       return false;
     }
     const rows = await res.json().catch(() => []);
@@ -81,7 +92,7 @@ export async function isIpBlocked(ip) {
         }
       }
     }
-    blockedIpCache = { expiresAt: now + 30000, ips: activeSet };
+    blockedIpCache = { expiresAt: now + BLOCKED_IP_CACHE_TTL_MS, ips: activeSet };
     return activeSet.has(cleanIp);
   } catch {
     return false;
@@ -387,7 +398,18 @@ export async function recordSecurityEvent({
   };
 
   let persisted = false;
-  if (SUPABASE_SERVICE_ROLE_KEY) {
+  let skippedDuplicateWrite = false;
+  if (NOISY_DEDUPE_EVENTS.has(eventRow.event_type)) {
+    const dbKey = `${eventRow.event_type}:${eventRow.source_ip || "unknown"}:${eventRow.endpoint}`;
+    const lastWrite = dbWriteDedupeMap.get(dbKey) || 0;
+    if (Date.now() - lastWrite < DB_WRITE_DEDUPE_MS) {
+      skippedDuplicateWrite = true;
+    } else {
+      dbWriteDedupeMap.set(dbKey, Date.now());
+    }
+  }
+
+  if (SUPABASE_SERVICE_ROLE_KEY && !skippedDuplicateWrite) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
     try {
